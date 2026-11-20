@@ -162,6 +162,7 @@ local parameters = {
     LMFD_CHECKLIST_PAGE       = get_param_handle("LMFD_CHECKLIST_PAGE"),
     LMFD_SMS_PAGE             = get_param_handle("LMFD_SMS_PAGE"),
     LMFD_HSI_PAGE             = get_param_handle("LMFD_HSI_PAGE"),
+    LMFD_RWR_PAGE             = get_param_handle("LMFD_RWR_PAGE"),
     LMFD_PAGE                 = get_param_handle("LMFD_PAGE"),
     RMFD_ENG_PAGE             = get_param_handle("RMFD_ENG_PAGE"),
     RMFD_MENU_PAGE            = get_param_handle("RMFD_MENU_PAGE"),
@@ -186,6 +187,7 @@ local parameters = {
     CMFD_BAY_PAGE             = get_param_handle("CMFD_BAY_PAGE"),
     CMFD_CHECKLIST_PAGE       = get_param_handle("CMFD_CHECKLIST_PAGE"),
     CMFD_HSI_PAGE             = get_param_handle("CMFD_HSI_PAGE"),
+    CMFD_RWR_PAGE             = get_param_handle("CMFD_RWR_PAGE"),
     DOGFIGHT			      = get_param_handle("DOGFIGHT"),
     CABINPRESS			      = get_param_handle("CABINPRESS"),
     HUD_MODE			      = get_param_handle("HUD_MODE"),
@@ -272,11 +274,13 @@ local PlaneModeBore 		= Keys.PlaneModeBore --4
 local PlaneModeFI0 			= Keys.PlaneModeFI0 --6
 local NextSteer			 	= Keys.PlaneChangeTarget--steer point up
 local PrevSteer 			= 1315--steer point prev
-local ChangeRWRMode         = 286
 local PlaneRadarOnOff       = 86
 local lmfd_current_page = 1 -- 0=MENU, 1=ENG, 2=FCS, 3=FUEL, 4=ADI, 5=BAY, 6=CHKLIST, 7=SMS, 8=HSI
 local rmfd_current_page = 3 -- 0=MENU, 1=ENG, 2=FCS, 3=FUEL, 4=ADI, 5=BAY, 6=CHKLIST, 7=SMS, 8=HSI
 local cmfd_current_page = 5 -- 0=MENU, 1=ENG, 2=FCS, 3=FUEL, 4=ADI, 5=BAY, 6=CHKLIST, 7=SMS, 8=HSI
+-- RWR page numbers: 7 is already SMS on the left MFD; the center MFD has no page 7, so it matches the right MFD
+local LMFD_RWR = 9
+local CMFD_RWR = 7
 
 local l_hyd_value           = 0--eng page
 local r_hyd_value           = 0--eng page
@@ -331,11 +335,6 @@ function SetCommand(command,value)
         rmfd_current_page = 7
         cmfd_current_page = 5
         --print_message_to_user("DOGFIGHT MFD OVERRIDE")
-    end
---RWR SPO MODE
-    if command == RMFD.R_OSB_15 and parameters.MAIN_POWER:get() == 1 and rmfd_current_page == 7 then --RWR PAGE ON
-        dispatch_action(nil,ChangeRWRMode)
-        --print_message_to_user("CHANGE RWR/SPO MODE")
     end
 -----------------------------------------------------------------------------------------------------LEFT MFD PAGE LOGIC---------------------------------------------------------------------------------------------------
     if (command == LMFD.L_OSB_3 or command == 10063) and parameters.MAIN_POWER:get() == 1 and lmfd_current_page == 0 then
@@ -412,6 +411,10 @@ function SetCommand(command,value)
         lmfd_current_page = 0-- SET MENU PAGE   
     elseif (command == LMFD.L_OSB_5 or command == 10065) and parameters.MAIN_POWER:get() == 1 and lmfd_current_page == 8 then --HSI PAGE ON set ADI
         lmfd_current_page = 4-- SET MENU PAGE   
+    elseif (command == LMFD.L_OSB_9 or command == 10069) and parameters.MAIN_POWER:get() == 1 and lmfd_current_page == 0 then
+        lmfd_current_page = LMFD_RWR-- SET RWR PAGE
+    elseif (command == LMFD.L_OSB_1 or command == 10061) and parameters.MAIN_POWER:get() == 1 and lmfd_current_page == LMFD_RWR then --RWR PAGE ON go to menu
+        lmfd_current_page = 0-- SET MENU PAGE
     end
 --END LEFT MFD
 -----------------------------------------------------------------------------------------------------RIGHT MFD PAGE LOGIC---------------------------------------------------------------------------------------------------
@@ -565,6 +568,10 @@ function SetCommand(command,value)
         cmfd_current_page = 0-- SET MENU PAGE  
     elseif (command == CMFD.C_OSB_5 or command == 10115) and parameters.MAIN_POWER:get() == 1 and cmfd_current_page == 8 then --HSI PAGE ON go to ADI
         cmfd_current_page = 4-- SET ADI PAGE  
+    elseif (command == CMFD.C_OSB_13 or command == 10123) and parameters.MAIN_POWER:get() == 1 and cmfd_current_page == 0 then
+        cmfd_current_page = CMFD_RWR-- SET RWR PAGE
+    elseif (command == CMFD.C_OSB_1 or command == 10111) and parameters.MAIN_POWER:get() == 1 and cmfd_current_page == CMFD_RWR then --RWR PAGE ON go to menu
+        cmfd_current_page = 0-- SET MENU PAGE
     end
 -- 0=MENU, 1=ENG, 2=FCS, 3=FUEL, 4=ADI, 5=BAY, 6=CHKLIST, 7=SMS, 8=HSI
 --END RIGHT MFD
@@ -1082,6 +1089,17 @@ function update()
         parameters.LMFD_SMS_PAGE:set(0)
         parameters.LMFD_HSI_PAGE:set(1)
         parameters.LMFD_FUEL_PAGE:set(0)
+    elseif lmfd_current_page == LMFD_RWR and parameters.MAIN_POWER:get() == 1 then --RWR PAGE
+        parameters.LMFD_MENU_PAGE:set(0)
+        parameters.LMFD_MASK:set(0)
+        parameters.LMFD_ENG_PAGE:set(0)
+        parameters.LMFD_ADI_PAGE:set(0)
+        parameters.LMFD_BAY_PAGE:set(0)
+        parameters.LMFD_CHECKLIST_PAGE:set(0)
+        parameters.LMFD_FCS_PAGE:set(0)
+        parameters.LMFD_SMS_PAGE:set(0)
+        parameters.LMFD_HSI_PAGE:set(0)
+        parameters.LMFD_FUEL_PAGE:set(0)
     elseif lmfd_current_page >= 0 and parameters.MAIN_POWER:get() == 0 then --MAIN POWER OFF SET ENG PAGE FOR APU
         parameters.LMFD_MENU_PAGE:set(0)
         parameters.LMFD_MASK:set(0)
@@ -1094,6 +1112,8 @@ function update()
         parameters.LMFD_HSI_PAGE:set(0)
         parameters.LMFD_FUEL_PAGE:set(0)
     end
+    -- Set once here rather than in every branch above
+    parameters.LMFD_RWR_PAGE:set((lmfd_current_page == LMFD_RWR and parameters.MAIN_POWER:get() == 1) and 1 or 0)
 --END LEFT MFD
 --RIGHT MFD
     if rmfd_current_page == 0 and parameters.MAIN_POWER:get() == 1 then --MENU PAGE
@@ -1175,7 +1195,8 @@ function update()
         parameters.RMFD_FUEL_PAGE:set(0)
     elseif rmfd_current_page == 7 and parameters.MAIN_POWER:get() == 1 then --RWR PAGE
         parameters.RMFD_MENU_PAGE:set(0)
-        parameters.RMFD_MASK:set(1)
+        -- No mask: the threat scope is drawn by the page itself (RWR/scope.lua), not by the F-15C TEWS behind the screen
+        parameters.RMFD_MASK:set(0)
         parameters.RMFD_ENG_PAGE:set(0)
         parameters.RMFD_ADI_PAGE:set(0)
         parameters.RMFD_BAY_PAGE:set(0)
@@ -1281,6 +1302,15 @@ function update()
         parameters.CMFD_FCS_PAGE:set(0)
         parameters.CMFD_HSI_PAGE:set(1)
         parameters.CMFD_FUEL_PAGE:set(0)
+    elseif cmfd_current_page == CMFD_RWR and parameters.MAIN_POWER:get() == 1 then --RWR PAGE
+        parameters.CMFD_MENU_PAGE:set(0)
+        parameters.CMFD_ENG_PAGE:set(0)
+        parameters.CMFD_ADI_PAGE:set(0)
+        parameters.CMFD_BAY_PAGE:set(0)
+        parameters.CMFD_CHECKLIST_PAGE:set(0)
+        parameters.CMFD_FCS_PAGE:set(0)
+        parameters.CMFD_HSI_PAGE:set(0)
+        parameters.CMFD_FUEL_PAGE:set(0)
     elseif cmfd_current_page >= 0 and parameters.APU_RPM_STATE:get() >= 2 and parameters.MAIN_POWER:get() == 0 then -- and parameters.DAY_NIGHT:get() == 1
         parameters.CMFD_MENU_PAGE:set(0)
         parameters.CMFD_ENG_PAGE:set(0)
@@ -1291,6 +1321,8 @@ function update()
         parameters.CMFD_HSI_PAGE:set(0)
         parameters.CMFD_FUEL_PAGE:set(0)        
     end
+    -- Set once here rather than in every branch above
+    parameters.CMFD_RWR_PAGE:set((cmfd_current_page == CMFD_RWR and parameters.MAIN_POWER:get() == 1) and 1 or 0)
 --END CENTER MFD
 end
 need_to_be_closed = false

@@ -260,3 +260,23 @@ CHKTEXT.controllers		        =   {
                                             {"parameter_in_range",1,0.9,1.1},--MENU PAGE = 0
 						                }
 Add(CHKTEXT)
+
+------------------------------------------------------------------------------------------------
+--RWR (OSB 13, see LEFT/CENTER MFD PAGE LOGIC in Systems/MFD_System.lua)
+RWRTEXT 					    = CreateElement "ceStringPoly"
+RWRTEXT.name 				    = "menu"
+RWRTEXT.material 			    = UFD_YEL
+RWRTEXT.value 				    = "RWR"
+RWRTEXT.stringdefs 		        = {0.0050, 0.0050, 0.0004, 0.001}
+RWRTEXT.alignment 			    = "CenterCenter"
+RWRTEXT.formats 			    = {"%s"}
+RWRTEXT.h_clip_relation         = h_clip_relations.COMPARE
+RWRTEXT.level 				    = 2
+RWRTEXT.init_pos 			    = {0,-0.92, 0}
+RWRTEXT.init_rot 			    = {0, 0, 0}
+RWRTEXT.element_params 	        = {"MFD_OPACITY","CMFD_MENU_PAGE"}
+RWRTEXT.controllers		        =   {
+                                            {"opacity_using_parameter",0},
+                                            {"parameter_in_range",1,0.9,1.1},--MENU PAGE = 0
+						                }
+Add(RWRTEXT)
