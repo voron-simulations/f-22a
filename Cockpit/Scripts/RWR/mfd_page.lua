@@ -103,8 +103,7 @@ end
 
 -- page_param: the MFD's page-selected param (e.g. "LMFD_RWR_PAGE"), so the page only draws when selected
 function add_rwr_page(page_param)
-	-- Same visibility rule as every other element on the MFD pages. Built fresh for every element:
-	-- sharing one table between elements left all but the first visible on every page in DCS.
+	-- Same visibility rule as every other element on the MFD pages, built fresh for every element
 	local function page_params()
 		return {"MFD_OPACITY", page_param}
 	end
@@ -112,12 +111,15 @@ function add_rwr_page(page_param)
 		return {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 0.9, 1.1}}
 	end
 
-	local function add_on_page(element)
-		element.init_pos        = element.init_pos or {0, 0, 0}
+	-- Everything is passed in rather than read back from the element: DCS elements do not return what
+	-- was assigned (reading element_params gives a string), so "element.x or default" always kept the
+	-- placeholder and left the whole page ungated, drawn over every other page.
+	local function add_on_page(element, init_pos, params, controllers)
+		element.init_pos        = init_pos or {0, 0, 0}
 		element.h_clip_relation = h_clip_relations.COMPARE
 		element.level           = 2
-		element.element_params  = element.element_params or page_params()
-		element.controllers     = element.controllers or page_controllers()
+		element.element_params  = params or page_params()
+		element.controllers     = controllers or page_controllers()
 		Add(element)
 	end
 
@@ -150,8 +152,7 @@ function add_rwr_page(page_param)
 	menu_label.stringdefs = LABEL_SIZE()
 	menu_label.alignment  = "CenterCenter"
 	menu_label.formats    = {"%s"}
-	menu_label.init_pos   = OSB_1_POS()
-	add_on_page(menu_label)
+	add_on_page(menu_label, OSB_1_POS())
 
 	add_mesh("rwr_outer_ring", LINES, annulus(OUTER_RING_R, LINE_WIDTH, RING_SEGMENTS))
 	add_mesh("rwr_inner_ring", LINES, annulus(INNER_RING_R, LINE_WIDTH, RING_SEGMENTS))
@@ -167,16 +168,16 @@ function add_rwr_page(page_param)
 			symbol.stringdefs     = SYMBOL_SIZE()
 			symbol.alignment      = "CenterCenter"
 			symbol.formats        = {"%s"}
-			symbol.element_params = {"MFD_OPACITY", page_param, prefix .. "X", prefix .. "Y", prefix .. "SIGNAL", prefix .. "TEXT"}
-			symbol.controllers    = {
-				{"opacity_using_parameter", 0},
-				{"parameter_in_range", 1, 0.9, 1.1},
-				{"move_left_right_using_parameter", 2, 1, 0},
-				{"move_up_down_using_parameter", 3, 1, 0},
-				{"parameter_in_range", 4, signal - 0.1, signal + 0.1},
-				{"text_using_parameter", 5, 0},
-			}
-			add_on_page(symbol)
+			add_on_page(symbol, nil,
+				{"MFD_OPACITY", page_param, prefix .. "X", prefix .. "Y", prefix .. "SIGNAL", prefix .. "TEXT"},
+				{
+					{"opacity_using_parameter", 0},
+					{"parameter_in_range", 1, 0.9, 1.1},
+					{"move_left_right_using_parameter", 2, 1, 0},
+					{"move_up_down_using_parameter", 3, 1, 0},
+					{"parameter_in_range", 4, signal - 0.1, signal + 0.1},
+					{"text_using_parameter", 5, 0},
+				})
 		end
 	end
 end

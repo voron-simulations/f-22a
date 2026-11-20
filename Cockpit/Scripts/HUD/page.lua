@@ -155,19 +155,22 @@ end
 ---------------------------------------------------------------- symbology
 -- Every symbol is collimated, clipped to the glass and dark without main power.
 -- params/controllers are the symbol's own; param index 0 is MAIN_POWER, so theirs start at 1.
-local function add_symbol(element, params, controllers)
+-- Tables are completed before assignment and nothing is read back from the element: DCS elements do
+-- not return what was assigned (element_params reads back as a string).
+local function add_symbol(element, init_pos, params, controllers)
+	local all_params      = {"MAIN_POWER"}
+	local all_controllers = {{"parameter_in_range", 0, 0.9, 1.1}}
+	for _, p in ipairs(params or {}) do all_params[#all_params + 1] = p end
+	for _, c in ipairs(controllers or {}) do all_controllers[#all_controllers + 1] = c end
 	element.collimated      = true
 	element.blend_mode      = blend_mode.IBM_REGULAR_ADDITIVE_ALPHA
 	element.z_enabled       = false
 	element.h_clip_relation = h_clip_relations.COMPARE
 	element.level           = CLIP_LEVEL
-	element.init_pos        = element.init_pos or {0, 0, 0}
-	element.element_params  = {"MAIN_POWER"}
-	element.controllers     = {{"parameter_in_range", 0, 0.9, 1.1}}
-	for _, p in ipairs(params or {}) do element.element_params[#element.element_params + 1] = p end
-	for _, c in ipairs(controllers or {}) do element.controllers[#element.controllers + 1] = c end
+	element.init_pos        = init_pos or {0, 0, 0}
+	element.element_params  = all_params
+	element.controllers     = all_controllers
 	Add(element)
-	return element
 end
 
 local function add_mesh_symbol(name, m, parent, params, controllers)
@@ -178,7 +181,7 @@ local function add_mesh_symbol(name, m, parent, params, controllers)
 	e.indices        = m.indices
 	e.material       = LINES
 	e.parent_element = parent
-	return add_symbol(e, params, controllers)
+	add_symbol(e, nil, params, controllers)
 end
 
 local function add_text(name, value, pos, alignment, size, parent, params, controllers, format)
@@ -189,9 +192,8 @@ local function add_text(name, value, pos, alignment, size, parent, params, contr
 	e.stringdefs     = size
 	e.alignment      = alignment
 	e.formats        = {format or "%s"}
-	e.init_pos       = pos
 	e.parent_element = parent
-	return add_symbol(e, params, controllers)
+	add_symbol(e, pos, params, controllers)
 end
 
 local function add_readout(name, param, format, pos, alignment)
@@ -206,10 +208,11 @@ local function add_boresight()
 end
 
 -- Horizon and pitch ladder: one root rolled and pitched like the MFD ADI horizon; rungs ride on it
+local LADDER = "hud_ladder"
 local function add_pitch_ladder()
 	local ladder = CreateElement "ceSimple"
-	ladder.name  = "hud_ladder"
-	add_symbol(ladder, {"ADIROLL", "ADIPITCH"}, {
+	ladder.name  = LADDER
+	add_symbol(ladder, nil, {"ADIROLL", "ADIPITCH"}, {
 		{"rotate_using_parameter", 1, 1, 0},
 		{"move_up_down_using_parameter", 2, -METRES_PER_RAD, 0},
 	})
@@ -217,7 +220,7 @@ local function add_pitch_ladder()
 	local horizon = mesh()
 	add_segment(horizon, -HORIZON_HALF_SPAN, 0, -RUNG_GAP, 0, LINE_WIDTH)
 	add_segment(horizon, RUNG_GAP, 0, HORIZON_HALF_SPAN, 0, LINE_WIDTH)
-	add_mesh_symbol("hud_horizon", horizon, ladder.name)
+	add_mesh_symbol("hud_horizon", horizon, LADDER)
 
 	local rungs = mesh()
 	local outer = RUNG_GAP + RUNG_LENGTH
@@ -237,11 +240,11 @@ local function add_pitch_ladder()
 				add_segment(rungs, side * outer, y, side * outer, y + tick, LINE_WIDTH)
 				add_text(string.format("hud_ladder_%d_%s", deg, side > 0 and "r" or "l"), tostring(math.abs(deg)),
 					{side * (outer + LABEL_CLEARANCE), y, 0}, side > 0 and "LeftCenter" or "RightCenter",
-					LABEL_SIZE(), ladder.name)
+					LABEL_SIZE(), LADDER)
 			end
 		end
 	end
-	add_mesh_symbol("hud_ladder_rungs", rungs, ladder.name)
+	add_mesh_symbol("hud_ladder_rungs", rungs, LADDER)
 end
 
 -- Flight path marker: where the aircraft is going, AoA below and sideslip beside the boresight
