@@ -95,6 +95,15 @@ indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."PMFD_
 		{"PMFD-CENTER", "PMFD-DOWN", "PMFD-RIGHT"}
 	}
 }
+--HUD: the model has no HUD connectors, see HUD/glass.lua for the borrowed frame
+dofile(LockOn_Options.script_path.."HUD/glass.lua")
+indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."HUD/init.lua",
+	nil,
+	{
+		HUD_FRAME.connectors,
+		hud_frame_shift(),
+	}
+}
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 dofile(LockOn_Options.common_script_path.."KNEEBOARD/declare_kneeboard_device.lua")
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
