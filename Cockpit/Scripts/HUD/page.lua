@@ -25,17 +25,20 @@ dofile(LockOn_Options.script_path.."HUD/glass.lua")
 
 SetScale(MILLYRADIANS)
 
--- Converts metres in the frame plane to page units, and font sizes from page units to what stringdefs expect
+-- Vertices and init_pos are in page units (mrad), but stringdefs and move_* controller gains are in metres
+-- in the frame plane (the A-4E moves its gun piper with gain 0.73, its eye-to-HUD distance). This converts.
 local METRES_PER_UNIT = GetScale()
 local MRAD_PER_DEG    = math.rad(1) * 1000
 local MRAD_PER_RAD    = 1000
+local METRES_PER_DEG  = MRAD_PER_DEG * METRES_PER_UNIT
+local METRES_PER_RAD  = MRAD_PER_RAD * METRES_PER_UNIT
 
 -- Stencil value written inside the glass. Kept clear of the levels the MFD pages use (1, 2, 8-11),
 -- in case their masks are still in the stencil where the ladder extends over them.
 local CLIP_LEVEL = 20
 
 -- Draws the glass mask outline in magenta, unclipped and through the cockpit, to check its placement
-local SHOW_GLASS_OUTLINE = true
+local SHOW_GLASS_OUTLINE = false
 
 local LINE_WIDTH      = 2.5 -- mrad
 local HUD_GREEN       = {0, 255, 0, 255}
@@ -208,7 +211,7 @@ local function add_pitch_ladder()
 	ladder.name  = "hud_ladder"
 	add_symbol(ladder, {"ADIROLL", "ADIPITCH"}, {
 		{"rotate_using_parameter", 1, 1, 0},
-		{"move_up_down_using_parameter", 2, -MRAD_PER_RAD, 0},
+		{"move_up_down_using_parameter", 2, -METRES_PER_RAD, 0},
 	})
 
 	local horizon = mesh()
@@ -249,8 +252,8 @@ local function add_flight_path_marker()
 	add_segment(m, 7, 0, 20, 0, LINE_WIDTH)
 	add_segment(m, 0, 7, 0, 15, LINE_WIDTH)
 	add_mesh_symbol("hud_fpm", m, nil, {"SLIP", "AOA"}, {
-		{"move_left_right_using_parameter", 1, MRAD_PER_RAD, 0},
-		{"move_up_down_using_parameter", 2, -MRAD_PER_DEG, 0},
+		{"move_left_right_using_parameter", 1, METRES_PER_RAD, 0},
+		{"move_up_down_using_parameter", 2, -METRES_PER_DEG, 0},
 	})
 end
 
