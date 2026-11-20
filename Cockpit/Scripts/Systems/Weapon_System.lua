@@ -93,8 +93,8 @@ local ActiveJamming						= Keys.ActiveJamming
 -- dev:listen_command(TEST)
 dev:listen_command(PickleON)
 dev:listen_command(PickleOFF)
-dev:listen_command(PlaneFire)
-dev:listen_command(PlaneFireOff)
+-- PlaneFire/PlaneFireOff (84/85) are not listened to: they must reach avSimpleWeaponSystem's own gun
+-- handling, both from the stock "Weapon Fire" binding and from the trigger detent below
 dev:listen_command(PlaneChangeWeapon)
 dev:listen_command(PlaneModeNAV)
 dev:listen_command(PlaneModeBVR)
@@ -137,6 +137,7 @@ local hotas_station			= 2
 local dogfight_mode			= 0
 local first_state		    = 0
 local fire_z_weapons 		= 0
+local gun_firing			= false -- last fire/cease-fire command sent to the gun
 local air_oride				= 0
 local detent_pos			= 0
 local pickle_pos			= 0
@@ -216,7 +217,6 @@ elseif command == 10022 and fire_z_weapons == 1 and parameters.MAIN_POWER:get() 
 	fire_z_weapons = 0
 	detent_pos = 0.50
 	--first_state    = 0
-	dispatch_action(nil,PlaneFireOff)
 	--print_message_to_user("STOP FIRE Z WEAPONS!!!!")
 end	
 --Mode States
@@ -445,8 +445,12 @@ function update()
 			set_aircraft_draw_argument_value(615, canon_rotate)
 		end
 		--CANON FIRE
-		if fire_z_weapons == 1 and master_arm_state == 1 then
-			dispatch_action(nil,PlaneFire)
+		-- Edge-triggered like a real trigger: one fire command per pull, one cease-fire on release or
+		-- master arm off. Repeating PlaneFire every update kept restarting the burst.
+		local gun_should_fire = fire_z_weapons == 1 and master_arm_state == 1
+		if gun_should_fire ~= gun_firing then
+			dispatch_action(nil, gun_should_fire and PlaneFire or PlaneFireOff)
+			gun_firing = gun_should_fire
 		end
 		-- --Canon Timer
 		-- if first_state == 1 and master_arm_state == 1 and parameters.MAIN_POWER:get() == 1 and canon_rotate < 1 then
