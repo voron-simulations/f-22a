@@ -164,3 +164,7 @@ MODE_TEXT.controllers		    =   {
                                         {"parameter_in_range",1,0.9,1.1},--ENGINE PAGE = 0
 						            }
 Add(MODE_TEXT)
+
+-- Threat scope (Systems/RWR.lua feeds it)
+dofile(LockOn_Options.script_path.."RWR/scope.lua")
+add_rwr_scope("RMFD_RWR_PAGE")

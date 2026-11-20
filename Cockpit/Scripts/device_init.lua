@@ -41,6 +41,7 @@ creators[devices.PMFD_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_pa
 creators[devices.ICP_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/ICP_System.lua"}
 --creators[devices.FCS]					 = {"avLuaDevice"			,LockOn_Options.script_path.."Systems/FCS.lua"}
 creators[devices.COUNTERMEASURES]		 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Countermeasures.lua"}
+creators[devices.RWR]					 = {"avSimpleRWR"		    ,LockOn_Options.script_path.."Systems/RWR.lua"}
 
 --creators[devices.KNEEBOARD] = {"avKneeboard",LockOn_Options.common_script_path.."KNEEBOARD/device/init.lua"}
 
