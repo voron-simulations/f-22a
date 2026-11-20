@@ -26,19 +26,21 @@ layoutGeometry = {}
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 MainPanel = {"ccMainPanel",LockOn_Options.script_path.."mainpanel_init.lua"}
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- No "support_for_cws": the FC3 avionics (CWS) are no longer used, see entry.lua
 attributes = {
-	"support_for_cws",
 }
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 creators = {}
 creators[devices.AVIONICS]			 	 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Avionics.lua"}
 creators[devices.ELECTRICAL_SYSTEM]		 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Electrical_System.lua"}
 creators[devices.ENGINE_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Engine_System.lua"}
-creators[devices.WEAPON_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Weapon_System.lua"}
+-- avSimpleWeaponSystem (a superset of avLuaDevice) is the only stock device exposing drop_chaff/drop_flare
+creators[devices.WEAPON_SYSTEM]			 = {"avSimpleWeaponSystem"  ,LockOn_Options.script_path.."Systems/Weapon_System.lua"}
 creators[devices.MFD_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/MFD_System.lua"}
 creators[devices.PMFD_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/PMFD_System.lua"}
 creators[devices.ICP_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/ICP_System.lua"}
 --creators[devices.FCS]					 = {"avLuaDevice"			,LockOn_Options.script_path.."Systems/FCS.lua"}
+creators[devices.COUNTERMEASURES]		 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Countermeasures.lua"}
 
 --creators[devices.KNEEBOARD] = {"avKneeboard",LockOn_Options.common_script_path.."KNEEBOARD/device/init.lua"}
 

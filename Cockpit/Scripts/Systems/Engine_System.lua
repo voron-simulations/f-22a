@@ -24,7 +24,8 @@ dofile(LockOn_Options.script_path.."command_defs.lua")
 local dt = 0.024
 make_default_activity(dt)
 
-local sensor_data		= get_base_data()
+dofile(LockOn_Options.script_path.."sensor_data.lua")
+local sensor_data		= get_sensor_data()
 
 local APU   			= get_param_handle("APU")
 local APU_POWER			= get_param_handle ("APU_POWER")

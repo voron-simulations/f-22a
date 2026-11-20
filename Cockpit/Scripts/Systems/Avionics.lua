@@ -18,7 +18,8 @@
 
 
 local dev = GetSelf()
-local sensor_data = get_base_data()
+dofile(LockOn_Options.script_path.."sensor_data.lua")
+local sensor_data = get_sensor_data()
 
 dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."command_defs.lua")

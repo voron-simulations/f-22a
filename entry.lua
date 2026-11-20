@@ -69,11 +69,12 @@ local FM = {
 [2] = 'F22.dll',
 config_path = cfg_path,
 suspension = suspension,
-old = 6,
 }
 
---FC4 Avionics
-MAC_flyable('F-22A', current_mod_path..'/Cockpit/Scripts/', FM, current_mod_path..'/comm.lua')
+-- No `old = N` and make_flyable instead of MAC_flyable: borrowing FC3 avionics makes DCS
+-- require the F-15C's F15CCWS.dll, which since 2.9.6 is only loaded when an F-15C spawns
+-- ("CWS initialization failed"). All avionics must come from Cockpit/Scripts instead.
+make_flyable('F-22A', current_mod_path..'/Cockpit/Scripts/', FM, current_mod_path..'/comm.lua')
 
 
 plugin_done()

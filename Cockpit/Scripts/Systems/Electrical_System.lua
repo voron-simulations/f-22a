@@ -20,7 +20,8 @@ dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."command_defs.lua")
 
 local dev = GetSelf()
-local sensor_data = get_base_data()
+dofile(LockOn_Options.script_path.."sensor_data.lua")
+local sensor_data = get_sensor_data()
 
 local update_time_step = 0.01
 make_default_activity(update_time_step)
