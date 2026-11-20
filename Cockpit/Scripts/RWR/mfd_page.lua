@@ -29,9 +29,10 @@ local LINE_WIDTH    = 0.012
 local RING_SEGMENTS = 64
 
 -- Same sizes and positions as the labels on the other MFD pages
-local LABEL_SIZE  = {0.0050, 0.0050, 0.0004, 0.001}
-local SYMBOL_SIZE = {0.0060, 0.0060, 0.0004, 0.001}
-local OSB_1_POS   = {-0.565, 0.92, 0}
+-- Functions, not shared tables: every element gets its own copy (see add_rwr_page)
+local function LABEL_SIZE()  return {0.0050, 0.0050, 0.0004, 0.001} end
+local function SYMBOL_SIZE() return {0.0060, 0.0060, 0.0004, 0.001} end
+local function OSB_1_POS()   return {-0.565, 0.92, 0} end
 
 local ScreenColor = {3, 3, 12, 255} -- same unlit-screen color as the other MFD pages
 local SCREEN = MakeMaterial(LockOn_Options.script_path.."../Scripts/IndicationTextures/mask_box.dds", ScreenColor)
@@ -102,16 +103,21 @@ end
 
 -- page_param: the MFD's page-selected param (e.g. "LMFD_RWR_PAGE"), so the page only draws when selected
 function add_rwr_page(page_param)
-	-- Same visibility rule as every other element on the MFD pages
-	local page_params      = {"MFD_OPACITY", page_param}
-	local page_controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 0.9, 1.1}}
+	-- Same visibility rule as every other element on the MFD pages. Built fresh for every element:
+	-- sharing one table between elements left all but the first visible on every page in DCS.
+	local function page_params()
+		return {"MFD_OPACITY", page_param}
+	end
+	local function page_controllers()
+		return {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 0.9, 1.1}}
+	end
 
 	local function add_on_page(element)
 		element.init_pos        = element.init_pos or {0, 0, 0}
 		element.h_clip_relation = h_clip_relations.COMPARE
 		element.level           = 2
-		element.element_params  = element.element_params or page_params
-		element.controllers     = element.controllers or page_controllers
+		element.element_params  = element.element_params or page_params()
+		element.controllers     = element.controllers or page_controllers()
 		Add(element)
 	end
 
@@ -141,10 +147,10 @@ function add_rwr_page(page_param)
 	menu_label.name       = "rwr_menu"
 	menu_label.material   = UFD_FONT
 	menu_label.value      = "MENU"
-	menu_label.stringdefs = LABEL_SIZE
+	menu_label.stringdefs = LABEL_SIZE()
 	menu_label.alignment  = "CenterCenter"
 	menu_label.formats    = {"%s"}
-	menu_label.init_pos   = OSB_1_POS
+	menu_label.init_pos   = OSB_1_POS()
 	add_on_page(menu_label)
 
 	add_mesh("rwr_outer_ring", LINES, annulus(OUTER_RING_R, LINE_WIDTH, RING_SEGMENTS))
@@ -158,7 +164,7 @@ function add_rwr_page(page_param)
 			local symbol          = CreateElement "ceStringPoly"
 			symbol.name           = prefix .. signal
 			symbol.material       = font
-			symbol.stringdefs     = SYMBOL_SIZE
+			symbol.stringdefs     = SYMBOL_SIZE()
 			symbol.alignment      = "CenterCenter"
 			symbol.formats        = {"%s"}
 			symbol.element_params = {"MFD_OPACITY", page_param, prefix .. "X", prefix .. "Y", prefix .. "SIGNAL", prefix .. "TEXT"}
