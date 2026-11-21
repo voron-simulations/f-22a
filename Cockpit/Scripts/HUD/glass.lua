@@ -20,6 +20,7 @@
 -- Cockpit coordinates in metres: x forward, y up, z right; origin at the cockpit model origin.
 
 -- Measured from the HUD_GLASS mesh in Shape/Cockpit_F-22A.EDM (its pilot-side face; the pane is flat)
+-- by tools/edm/hud_glass.py, which prints these values; tools/edm/test_edm.py checks they still match
 HUD_GLASS = {
 	center = {0.7994, -0.1172, 0.0},
 	-- Degrees about the lateral axis; negative leans the top toward the pilot (same sign as the F-16's -51)
