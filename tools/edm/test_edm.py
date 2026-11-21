@@ -1,6 +1,6 @@
 """Checks the EDM reader against the cockpit model, and that HUD/glass.lua still matches the model.
 
-Usage, from the repository root: python -m unittest discover tools/edm
+Usage, from the repository root: uv run python -m unittest discover tools/edm
 """
 import os
 import re

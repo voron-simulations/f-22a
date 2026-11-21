@@ -5,7 +5,7 @@ differs from what it documents in that the root node has no byte before its boun
 
 Coordinates are the model's: x forward, y up, z right, in metres.
 
-Usage: python edm.py MODEL.EDM    lists connectors with their positions
+Usage: uv run edm.py MODEL.EDM    lists connectors with their positions
 """
 import struct
 import sys

@@ -3,7 +3,7 @@
 Prints the HUD_GLASS centre, tilt and outline (the pilot-side face of the HUD_GLASS mesh) and the
 ICP display connector the HUD frame borrows, in the units and layout glass.lua uses.
 
-Usage: python hud_glass.py Cockpit/Shape/Cockpit_F-22A.EDM
+Usage: uv run hud_glass.py Cockpit/Shape/Cockpit_F-22A.EDM
 """
 import math
 import sys
