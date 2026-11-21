@@ -260,11 +260,40 @@ local function add_flight_path_marker()
 	})
 end
 
+-- AIM-9 seeker: a circle where the selected missile's seeker looks, and a diamond inside it once it
+-- has a lock. HUD_IR_SEEKER comes from Systems/Weapon_System.lua, WS_IR_MISSILE_* from avSimpleWeaponSystem.
+local IR_SEEKER_RADIUS = 30 -- mrad
+local IR_LOCK_SIZE     = 12 -- mrad, half the diamond's diagonal
+local function ir_seeker_controllers(first_param)
+	return {
+		{"parameter_in_range", first_param, 0.9, 1.1},
+		{"move_left_right_using_parameter", first_param + 1, METRES_PER_RAD, 0},
+		{"move_up_down_using_parameter", first_param + 2, METRES_PER_RAD, 0},
+	}
+end
+
+local function add_ir_seeker()
+	local circle = mesh()
+	add_ring(circle, IR_SEEKER_RADIUS, LINE_WIDTH, 32)
+	add_mesh_symbol("hud_ir_seeker", circle, nil,
+		{"HUD_IR_SEEKER", "WS_IR_MISSILE_TARGET_AZIMUTH", "WS_IR_MISSILE_TARGET_ELEVATION"},
+		ir_seeker_controllers(1))
+
+	local diamond = mesh()
+	add_polyline(diamond, {{0, IR_LOCK_SIZE}, {IR_LOCK_SIZE, 0}, {0, -IR_LOCK_SIZE}, {-IR_LOCK_SIZE, 0}, {0, IR_LOCK_SIZE}}, LINE_WIDTH)
+	local lock_controllers = ir_seeker_controllers(1)
+	lock_controllers[#lock_controllers + 1] = {"parameter_in_range", 4, 0.9, 1.1}
+	add_mesh_symbol("hud_ir_lock", diamond, nil,
+		{"HUD_IR_SEEKER", "WS_IR_MISSILE_TARGET_AZIMUTH", "WS_IR_MISSILE_TARGET_ELEVATION", "WS_IR_MISSILE_LOCK"},
+		lock_controllers)
+end
+
 add_glass_mask()
 if SHOW_GLASS_OUTLINE then add_glass_outline() end
 add_boresight()
 add_pitch_ladder()
 add_flight_path_marker()
+add_ir_seeker()
 add_readout("hud_heading",  "NAV",     "%03.0f",   {0, 85, 0},      "CenterCenter")
 add_readout("hud_airspeed", "IAS",     "%.0f",     {-120, -30, 0},  "RightCenter")
 add_readout("hud_altitude", "BAROALT", "%.0f",     {120, -30, 0},   "LeftCenter")

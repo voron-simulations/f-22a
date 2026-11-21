@@ -26,6 +26,7 @@ make_default_activity(update_time_step)
 
 dofile(LockOn_Options.script_path.."sensor_data.lua")
 local sensor_data		= get_sensor_data()
+dofile(LockOn_Options.script_path.."Systems/weapon_stations.lua")
 
 	local parameters =
 		{
@@ -52,6 +53,7 @@ local sensor_data		= get_sensor_data()
 			WoW				    = get_param_handle("WoW"),
 			DETENT				= get_param_handle("DETENT"),
 			PICKLE				= get_param_handle("PICKLE"),
+			HUD_IR_SEEKER		= get_param_handle("HUD_IR_SEEKER"), -- AIM-9 seeker symbol on the HUD
 
 		}
 
@@ -141,6 +143,13 @@ local gun_firing			= false -- last fire/cease-fire command sent to the gun
 local air_oride				= 0
 local detent_pos			= 0
 local pickle_pos			= 0
+-- A pickle press asks for one weapon; it is released once the bay doors are open, or given up after
+-- RELEASE_TIMEOUT. Without the FC3 avionics nothing else releases weapons.
+local release_pending		= false
+local release_wait			= 0
+local RELEASE_TIMEOUT		= 3.0 -- seconds; the doors open in under half a second
+local DOORS_OPEN			= 0.9 -- door draw argument at which a weapon can leave the bay
+local selected_station		= nil -- station given to select_station, which wakes AIM-9 seekers
 ------------------------------------------------------------------FUNCTION-POSTINIT---------------------------------------------------------------------------------------------------
 
 function post_initialize()
@@ -262,14 +271,23 @@ end
 	elseif command == 10026 and weapon_release_state == 0 and master_arm_state == 1 then
 		weapon_release_state = 1
 		pickle_pos = 1
-		dispatch_action(nil,PickleON)
+		release_pending = true
 		--print_message_to_user("COMMAND DEPRESS")
 	elseif command == 10026 and weapon_release_state == 1 then
 		weapon_release_state = 0
 		pickle_pos = 0
-		dispatch_action(nil,PickleOFF)
 		--print_message_to_user("COMMAND RELEASE")
-	end	
+	end
+	-- The stock "weapon release" binding does the same. These used to be dispatched to the FC3
+	-- avionics; dispatching them now would only come back here as a second press.
+	if command == PickleON and master_arm_state == 1 then
+		weapon_release_state = 1
+		pickle_pos = 1
+		release_pending = true
+	elseif command == PickleOFF then
+		weapon_release_state = 0
+		pickle_pos = 0
+	end
 	--ecm_state JAMMER
 	if command == ActiveJamming and ecm_state == 0 then
 		ecm_state = 1
@@ -349,6 +367,8 @@ function update()
 		parameters.ARM_STATUS:set(0)
 	end
 	--WEAPON BAY FIRE ANIMATIONS BAY STATION 1-left 2-center 3-right 4-all
+		-- Doors stay open while the pickle is held or a release is still waiting for them
+		local doors_commanded = weapon_release_state == 1 or release_pending
 		--ALL BAY ORIDE
 		if air_oride == 1 and parameters.BAY_STATION:get() == 4 and master_arm_state == 1 and bay_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
 			left_door_pos = left_door_pos + 0.05
@@ -359,7 +379,7 @@ function update()
 			set_aircraft_draw_argument_value(602, right_door_pos)
 		end
 		--ALL BAY
-		if weapon_release_state == 1 and air_oride == 0 and parameters.BAY_STATION:get() == 4 and master_arm_state == 1 and right_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
+		if doors_commanded and air_oride == 0 and parameters.BAY_STATION:get() == 4 and master_arm_state == 1 and right_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
 			left_door_pos = left_door_pos + 0.05
 			right_door_pos = right_door_pos + 0.05
 			bay_door_pos = bay_door_pos + 0.05
@@ -376,10 +396,10 @@ function update()
 			set_aircraft_draw_argument_value(600, bay_door_pos)
 		end
 		--CENTER BAY
-		if weapon_release_state == 1 and air_oride == 0 and parameters.BAY_STATION:get() == 2 and master_arm_state == 1 and bay_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
+		if doors_commanded and air_oride == 0 and parameters.BAY_STATION:get() == 2 and master_arm_state == 1 and bay_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
 			bay_door_pos = bay_door_pos + 0.05
 			set_aircraft_draw_argument_value(600, bay_door_pos)
-		elseif weapon_release_state == 0 and air_oride == 0 and parameters.MAIN_POWER:get() == 1 and bay_door_pos >= 0 and sensor_data.getNoseLandingGearDown() == 0 then
+		elseif not doors_commanded and air_oride == 0 and parameters.MAIN_POWER:get() == 1 and bay_door_pos >= 0 and sensor_data.getNoseLandingGearDown() == 0 then
 			bay_door_pos = bay_door_pos - 0.05
 			set_aircraft_draw_argument_value(600, bay_door_pos)
 		end
@@ -392,10 +412,10 @@ function update()
 			set_aircraft_draw_argument_value(601, left_door_pos)
 		end
 		--LEFT BAY
-		if weapon_release_state == 1 and air_oride == 0 and parameters.BAY_STATION:get() == 1 and master_arm_state == 1 and left_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
+		if doors_commanded and air_oride == 0 and parameters.BAY_STATION:get() == 1 and master_arm_state == 1 and left_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
 			left_door_pos = left_door_pos + 0.05
 			set_aircraft_draw_argument_value(601, left_door_pos)
-		elseif weapon_release_state == 0 and air_oride == 0 and parameters.MAIN_POWER:get() == 1 and left_door_pos >= 0 and sensor_data.getNoseLandingGearDown() == 0 then
+		elseif not doors_commanded and air_oride == 0 and parameters.MAIN_POWER:get() == 1 and left_door_pos >= 0 and sensor_data.getNoseLandingGearDown() == 0 then
 			left_door_pos = left_door_pos - 0.05
 			set_aircraft_draw_argument_value(601, left_door_pos)
 		end
@@ -408,10 +428,10 @@ function update()
 			set_aircraft_draw_argument_value(602, right_door_pos)
 		end
 		--RIGHT BAY
-		if weapon_release_state == 1 and air_oride == 0 and parameters.BAY_STATION:get() == 3 and master_arm_state == 1 and right_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
+		if doors_commanded and air_oride == 0 and parameters.BAY_STATION:get() == 3 and master_arm_state == 1 and right_door_pos <= 1 and parameters.MAIN_POWER:get() == 1 and sensor_data.getNoseLandingGearDown() == 0 then
 			right_door_pos = right_door_pos + 0.05
 			set_aircraft_draw_argument_value(602, right_door_pos)
-		elseif weapon_release_state == 0 and air_oride == 0 and parameters.MAIN_POWER:get() == 1 and right_door_pos >= 0 and sensor_data.getNoseLandingGearDown() == 0 then
+		elseif not doors_commanded and air_oride == 0 and parameters.MAIN_POWER:get() == 1 and right_door_pos >= 0 and sensor_data.getNoseLandingGearDown() == 0 then
 			right_door_pos = right_door_pos - 0.05
 			set_aircraft_draw_argument_value(602, right_door_pos)
 		end
@@ -469,6 +489,32 @@ function update()
 		-- 	dispatch_action(nil,PickleOFF)
 		-- 	print_message_to_user("DONT FIRE Z MISSILE")
 		-- end
+
+		--WEAPON RELEASE
+		local armed = master_arm_state == 1 and parameters.MAIN_POWER:get() == 1
+		local bay = parameters.BAY_STATION:get()
+		local station = armed and next_release_station(dev, bay) or nil
+		if station ~= nil and station ~= selected_station then
+			dev:select_station(station)
+		end
+		selected_station = station
+		local side_bay = bay == BAY_LEFT or bay == BAY_RIGHT
+		parameters.HUD_IR_SEEKER:set((side_bay and station_is_missile(dev, station)) and 1 or 0)
+
+		if release_pending then
+			local door = station and station_door_arg(station)
+			local door_open = door == nil or get_aircraft_draw_argument_value(door) >= DOORS_OPEN
+			release_wait = release_wait + update_time_step
+			if station == nil or sensor_data.getNoseLandingGearDown() == 1 or release_wait > RELEASE_TIMEOUT then
+				release_pending = false
+			elseif door_open then
+				dev:launch_station(station)
+				release_pending = false
+				selected_station = nil -- select the next one, waking its seeker
+			end
+		else
+			release_wait = 0
+		end
 
 -----------------------------------------------------------------------
 	parameters.BAY_C_ARG:set(bay_door_pos)

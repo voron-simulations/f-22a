@@ -143,6 +143,20 @@ check(fpm and near(controller(fpm, "move_up_down_using_parameter", "AOA")[3], -m
 check(fpm and near(controller(fpm, "move_left_right_using_parameter", "SLIP")[3], 1000 * SCALE, 1e-9), "FPM shifts with sideslip (rad), in metres")
 check(fpm and fpm.parent_element == nil, "FPM is body-referenced, not on the ladder")
 
+-- AIM-9 seeker, from avSimpleWeaponSystem's WS_IR_MISSILE_* params (radians off the boresight)
+for _, name in ipairs({"hud_ir_seeker", "hud_ir_lock"}) do
+	local e = by_name[name]
+	local shown = e and controller(e, "parameter_in_range", "HUD_IR_SEEKER")
+	check(shown and shown[3] == 0.9 and shown[4] == 1.1, name .. " only with an AIM-9 selected")
+	check(e and near(controller(e, "move_left_right_using_parameter", "WS_IR_MISSILE_TARGET_AZIMUTH")[3], 1000 * SCALE, 1e-9)
+		and near(controller(e, "move_up_down_using_parameter", "WS_IR_MISSILE_TARGET_ELEVATION")[3], 1000 * SCALE, 1e-9),
+		name .. " follows the seeker line of sight, in metres")
+end
+local lock = by_name.hud_ir_lock and controller(by_name.hud_ir_lock, "parameter_in_range", "WS_IR_MISSILE_LOCK")
+check(lock and lock[3] == 0.9 and lock[4] == 1.1, "lock cue only while the seeker has a lock")
+check(by_name.hud_ir_seeker and controller(by_name.hud_ir_seeker, "parameter_in_range", "WS_IR_MISSILE_LOCK") == nil,
+	"seeker circle shows whether locked or not")
+
 for _, p in ipairs({"IAS", "BAROALT", "NAV", "MACH", "GFORCE", "AOA"}) do
 	local found = false
 	for _, e in ipairs(elements) do if controller(e, "text_using_parameter", p) then found = true end end
