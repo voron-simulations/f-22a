@@ -23,6 +23,7 @@ dofile(LockOn_Options.script_path.."command_defs.lua")
 local dev = GetSelf()
 dofile(LockOn_Options.script_path.."sensor_data.lua")
 local sensor_data		= get_sensor_data()
+dofile(LockOn_Options.script_path.."Systems/navigation.lua")
 
 local update_time_step = 0.006 --0.006
 make_default_activity(update_time_step)
@@ -274,6 +275,12 @@ local PlaneModeBore 		= Keys.PlaneModeBore --4
 local PlaneModeFI0 			= Keys.PlaneModeFI0 --6
 local NextSteer			 	= Keys.PlaneChangeTarget--steer point up
 local PrevSteer 			= 1315--steer point prev
+-- Sent by the ICP and the HSI page OSBs (and stock bindings); the F-15C avionics used to act on them
+dev:listen_command(NextSteer)
+dev:listen_command(PrevSteer)
+local steerpoints = {}
+local steer_index = 1
+local leg_start = nil -- where the course line to the selected steerpoint starts
 local PlaneRadarOnOff       = 86
 local lmfd_current_page = 1 -- 0=MENU, 1=ENG, 2=FCS, 3=FUEL, 4=ADI, 5=BAY, 6=CHKLIST, 7=SMS, 8=HSI
 local rmfd_current_page = 3 -- 0=MENU, 1=ENG, 2=FCS, 3=FUEL, 4=ADI, 5=BAY, 6=CHKLIST, 7=SMS, 8=HSI
@@ -297,7 +304,24 @@ local right_select_mode     = 0
 -- local fuel_flow_r               = sensor_data.getEngineRightFuelConsumption() * 2.20462
 -- local fuel_flow_l               = sensor_data.getEngineLeftFuelConsumption() * 2.20462
 ------------------------------------------------------------------FUNCTION-POST-INIT---------------------------------------------------------------------------------------------------
+local function own_position()
+    local x, _, z = sensor_data.getSelfCoordinates()
+    return {x = x, z = z}
+end
+
+-- The course follows the route leg into the steerpoint; the first one has no leg, so it starts here
+local function select_steerpoint(index)
+    if #steerpoints == 0 then
+        return
+    end
+    steer_index = (index - 1) % #steerpoints + 1
+    leg_start = steerpoints[steer_index - 1] or own_position()
+end
+
 function post_initialize()
+    steerpoints = nav_steerpoints(get_mission_route())
+    -- Steerpoint 1 is where the flight starts, so head for the next one
+    select_steerpoint(2)
    -- print_message_to_user("MFD SYSTEM POST INIT")
     local bay_option_state = get_aircraft_property("BAY_DOOR_OPTION")--ME Option Box
     local birth_place = LockOn_Options.init_conditions.birth_place
@@ -328,6 +352,11 @@ function post_initialize()
 end
 ------------------------------------------------------------------FUNCTION-SETCOMMAND---------------------------------------------------------------------------------------------------
 function SetCommand(command,value)
+    if command == NextSteer then
+        select_steerpoint(steer_index + 1)
+    elseif command == PrevSteer then
+        select_steerpoint(steer_index - 1)
+    end
     -- 0=MENU, 1=ENG, 2=FCS, 3=FUEL, 4=ADI, 5=BAY, 6=CHKLIST, 7=SMS, 8=HSI
 --Dogfight Mode 
     if command == 10005 and parameters.MAIN_POWER:get() == 1 then
@@ -868,40 +897,31 @@ function update()
     
 
     
-       local ils_vert                  = get_cockpit_draw_argument_value(28)--up + down -
-       local ils_horizon               = get_cockpit_draw_argument_value(27)--left - right +
-       local hsi_compass               = get_cockpit_draw_argument_value(32)
-       local hsi_course_pointer        = get_cockpit_draw_argument_value(35)
-       local hsi_deviation             = get_cockpit_draw_argument_value(36)
-       local hsi_wp_pointer            = get_cockpit_draw_argument_value(140)
-       local ils_flag                  = get_cockpit_draw_argument_value(141)
-       local mile_4                    = get_cockpit_draw_argument_value(267)
-       local mile_3                    = get_cockpit_draw_argument_value(268)
-       local mile_2                    = get_cockpit_draw_argument_value(269)
-       local mile_1                    = get_cockpit_draw_argument_value(270)
-       local course_1                  = get_cockpit_draw_argument_value(275)
-       local course_2                  = get_cockpit_draw_argument_value(276)
-       local course_3                  = get_cockpit_draw_argument_value(277)
-       local to_from                   = get_cockpit_draw_argument_value(278)
-       local ils_nav                   = get_cockpit_draw_argument_value(501)
-    --print_message_to_user(ils_horizon)
-
-    parameters.ILS_VERT:set(ils_vert)  --up + down -
-    parameters.ILS_HORIZON:set(ils_horizon)--left - right +
-    parameters.HSI_COMPASS:set(hsi_compass)
-    parameters.HSI_CRS_POINTER:set(hsi_course_pointer)
-    parameters.HSI_DEVIATION:set(hsi_deviation)  
-    parameters.HSI_WP_POINTER:set(hsi_wp_pointer)
-    parameters.ILS_FLAG:set(ils_flag) 
-    parameters.ILS_NAV:set(ils_nav)       
-    parameters.MILE_1:set(mile_1)         
-    parameters.MILE_2:set(mile_2)         
-    parameters.MILE_3:set(mile_3)         
-    parameters.MILE_4:set(mile_4)        
-    parameters.COURSE_1:set(course_1)       
-    parameters.COURSE_2:set(course_2)       
-    parameters.COURSE_3:set(course_3)       
-    parameters.TO_FROM:set(to_from)
+    -- ILS is not provided yet: NAV mode, needles centred, no flag
+    parameters.ILS_VERT:set(0)
+    parameters.ILS_HORIZON:set(0)
+    parameters.ILS_FLAG:set(0)
+    parameters.ILS_NAV:set(0)
+    local steerpoint = steerpoints[steer_index]
+    if steerpoint then
+        local here = own_position()
+        local hsi = nav_hsi(nav_true_heading(sensor_data.getHeading()), nav_bearing(here, steerpoint),
+            nav_distance_nm(here, steerpoint), nav_bearing(leg_start or here, steerpoint))
+        parameters.HSI_COMPASS:set(hsi.compass)
+        parameters.HSI_CRS_POINTER:set(hsi.course_pointer)
+        parameters.HSI_DEVIATION:set(hsi.deviation)
+        parameters.HSI_WP_POINTER:set(hsi.bearing_pointer)
+        parameters.MILE_1:set(hsi.mile[1])
+        parameters.MILE_2:set(hsi.mile[2])
+        parameters.MILE_3:set(hsi.mile[3])
+        parameters.MILE_4:set(hsi.mile[4])
+        parameters.COURSE_1:set(hsi.course[1])
+        parameters.COURSE_2:set(hsi.course[2])
+        parameters.COURSE_3:set(hsi.course[3])
+    else
+        -- No route: the card still shows heading
+        parameters.HSI_COMPASS:set(nav_hsi(nav_true_heading(sensor_data.getHeading()), 0, 0, 0).compass)
+    end
     
     if parameters.ILS_NAV:get() >= 0.1 then
         parameters.ILSN_VIS:set(1)
