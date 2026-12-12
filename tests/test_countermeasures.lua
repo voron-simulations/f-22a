@@ -50,13 +50,13 @@ do local a = new_env(10, 10, 0)
 end
 do local a = new_env(10, 10, 1)
 	a.env.SetCommand(CHAFF, 1); a.env.SetCommand(FLARE, 1); a.env.SetCommand(SALVO, 1)
-	-- Naming a dispenser cost flares in flight: after a single chaff the program's flares went to
-	-- dispenser 0 and none came out. Without one, DCS picks it.
-	check(join(a.drops) == "C,F,C,F", "chaff, flare and salvo drop one each, without naming a dispenser: " .. join(a.drops))
+	-- Without a dispenser they came out behind the jet. Flares sent to dispenser 0 never came out:
+	-- chaff is loaded there, flares in dispenser 1.
+	check(join(a.drops) == "C0,F1,C0,F1", "chaff, flare and salvo drop one each, chaff from dispenser 0, flares from 1: " .. join(a.drops))
 end
 do local a = new_env(0, 5, 1)
 	a.env.SetCommand(CHAFF, 1); a.env.SetCommand(SALVO, 1); a.env.update()
-	check(join(a.drops) == "F", "empty chaff skipped, flare still released: " .. join(a.drops))
+	check(join(a.drops) == "F1", "empty chaff skipped, flare still released: " .. join(a.drops))
 end
 do local a = new_env(10, 10, 1)
 	a.env.SetCommand(PROGRAM, 1)
@@ -70,7 +70,7 @@ do local a = new_env(10, 10, 1)
 	a.env.SetCommand(PROGRAM, 1); a.env.update()
 	a.env.SetCommand(CHAFF, 1)
 	for _ = 1, 20 do a.env.update() end -- 1 s: the next salvo
-	check(join(a.drops) == "C,F,C,C,F", "a single chaff during the program leaves its salvos whole: " .. join(a.drops))
+	check(join(a.drops) == "C0,F1,C0,C0,F1", "a single chaff during the program leaves its salvos whole: " .. join(a.drops))
 end
 do local a = new_env(10, 10, 1)
 	a.env.SetCommand(PROGRAM, 1); a.env.update(); a.params.MAIN_POWER = 0

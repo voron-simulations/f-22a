@@ -53,17 +53,21 @@ local function has_power()
 	return MAIN_POWER:get() == 1
 end
 
--- No dispenser index: naming one cost flares in flight (after a single chaff, the program's flares
--- went to dispenser 0 and none came out). Left out, DCS picks the dispenser itself.
+-- Zero-based indices into chaff_flare_dispenser in F-22A.lua, one on each side. Without an index the
+-- cartridges came out behind the jet. Flares sent to dispenser 0 never came out in flight while chaff
+-- did, so DCS loads chaff there and flares in dispenser 1.
+local CHAFF_DISPENSER = 0
+local FLARE_DISPENSER = 1
+
 local function drop_chaff()
 	if weapon_system:get_chaff_count() > 0 then
-		weapon_system:drop_chaff(1)
+		weapon_system:drop_chaff(1, CHAFF_DISPENSER)
 	end
 end
 
 local function drop_flare()
 	if weapon_system:get_flare_count() > 0 then
-		weapon_system:drop_flare(1)
+		weapon_system:drop_flare(1, FLARE_DISPENSER)
 	end
 end
 
