@@ -33,3 +33,4 @@ devices["PMFD_SYSTEM"]			= counter()--06
 devices["ICP_SYSTEM"]			= counter()--07
 --devices["FCS"]		  			= counter()--08
 devices["COUNTERMEASURES"]		= counter()--08
+devices["RWR"]					= counter()--09
