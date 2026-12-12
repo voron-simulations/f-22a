@@ -231,7 +231,25 @@ function CockpitEvent(event,val)
 	end
 end
 -----------------------------------------------------------------FUNCTION-SETCOMMAND---------------------------------------------------------------------------------------------------
-	function SetCommand(command,value)
+	-- "Throttle - OFF/IDLE" sends the lever position, like the F-16C's binding: OFF (0) while held, IDLE (1)
+-- once released. Flipping the lever on every press and release made the same hold mean IDLE on a ramp
+-- start (lever at OFF) and OFF on an air start (lever at IDLE).
+local RELIGHT_RPM = 40 -- percent; above it a windmilling engine relights without the APU
+local function move_lever(cutoff, value, rpm, start_command, stop_command)
+	local target = value > 0 and 1 or 0
+	if target == cutoff then
+		return cutoff
+	end
+	if target == 0 then
+		dispatch_action(nil, stop_command)
+	elseif apu_pwr == 1 or rpm > RELIGHT_RPM then
+		dispatch_action(nil, start_command)
+	end
+	-- Otherwise only the lever moves: with no APU and a still engine there is nothing to start
+	return target
+end
+
+function SetCommand(command,value)
 
 --Axis Wheel Brakes 
 	if command == 10056 then -- brake axis left
@@ -322,34 +340,14 @@ end
 		elseif (command == R_Eng_Click or command == R_Eng_Start) and R_cutoff == 0 and apu_pwr == 1 then
 			R_cutoff = 1
 			dispatch_action(nil,R_Eng_Start)
-		elseif command == 10028 and L_cutoff == 0 and apu_pwr == 0 and sensor_data.getEngineLeftRPM() < 39 then
-			L_cutoff = 1
-			--print_message_to_user("LEFT ENG BYPASS ON")--WARTHOG DETENT
-		elseif command == 10028 and L_cutoff == 0 and (apu_pwr == 1 or sensor_data.getEngineLeftRPM() > 40) then
-			L_cutoff = 1
-			dispatch_action(nil,L_Eng_Start)
-			--print_message_to_user("LEFT ENG START WARTHORG")
-		elseif command == 10028 and L_cutoff == 1 then
-			L_cutoff = 0
-			dispatch_action(nil,L_Eng_Stop)
-			--print_message_to_user("LEFT ENG OFF WARTHOG")
+		elseif command == 10028 then
+			L_cutoff = move_lever(L_cutoff, value, sensor_data.getEngineLeftRPM(), L_Eng_Start, L_Eng_Stop)
 		elseif command == L_Eng_Stop then
 			L_cutoff = 0
-			--print_message_to_user("LEFT ENG STOP")
-		elseif command == 10029 and R_cutoff == 0 and apu_pwr == 0 and sensor_data.getEngineRightRPM() < 39 then
-			R_cutoff = 1
-			--print_message_to_user("RIGHT ENG BYPASS ON")--WARTHOG DETENT
-		elseif command == 10029 and R_cutoff == 0 and (apu_pwr == 1 or sensor_data.getEngineRightRPM() > 40) then
-			R_cutoff = 1
-			dispatch_action(nil,R_Eng_Start)
-			--print_message_to_user("RIGHT ENG START WARTHORG")
-		elseif command == 10029 and R_cutoff == 1 then
-			R_cutoff = 0
-			dispatch_action(nil,R_Eng_Stop)
-			--print_message_to_user("RIGHT ENG OFF WARTHOG")
+		elseif command == 10029 then
+			R_cutoff = move_lever(R_cutoff, value, sensor_data.getEngineRightRPM(), R_Eng_Start, R_Eng_Stop)
 		elseif command == R_Eng_Stop then
 			R_cutoff = 0
-			--print_message_to_user("RIGHT ENG STOP")
 		elseif command == EnginesStart then
 			L_cutoff = 1
 			R_cutoff = 1

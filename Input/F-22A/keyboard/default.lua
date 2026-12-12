@@ -317,8 +317,8 @@ join(res.keyCommands,{
     {down = Dogfight,                   name = _('Dogfight MFD Override'),              category = _('F-22A HOTAS')},
     {down = APU, up = APU,              name = _('APU Start'),                          category = _('F-22A HOTAS')},
 
-    {down = L_cutoff, up = L_cutoff,   name = _('Throttle (Left) - OFF/IDLE'),          category = _('F-22A HOTAS')},
-    {down = R_cutoff, up = R_cutoff,   name = _('Throttle (Right) - OFF/IDLE'),         category = _('F-22A HOTAS')},
+    {down = L_cutoff, up = L_cutoff, value_down = 0, value_up = 1, name = _('Throttle (Left) - OFF (hold) / IDLE'),          category = _('F-22A HOTAS')},
+    {down = R_cutoff, up = R_cutoff, value_down = 0, value_up = 1, name = _('Throttle (Right) - OFF (hold) / IDLE'),         category = _('F-22A HOTAS')},
 --Special Switch Functionality
     {down = Battery, up = Battery,      name = _('Battery On/Off'),                     category = _('F-22A Systems')},
     {down = Battery_T,                  name = _('Battery Toggle'),                     category = _('F-22A Systems')},
