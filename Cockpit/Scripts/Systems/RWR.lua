@@ -16,7 +16,7 @@
     along with this program.  If not, see https://www.gnu.org/licenses.
 --]]
 
--- Radar warning receiver, replacing the display of the F-15C TEWS that comes with the FC3 avionics (CWS).
+-- Radar warning receiver, replacing the F-15C TEWS that came with the FC3 avionics (CWS).
 -- avSimpleRWR detects emitters and publishes RWR_CONTACT_xx_* params; this script turns
 -- them into the RWR_SYM_xx_* symbols drawn by RWR/mfd_page.lua on the MFD RWR pages.
 

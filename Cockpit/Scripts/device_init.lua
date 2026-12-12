@@ -26,23 +26,23 @@ layoutGeometry = {}
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 MainPanel = {"ccMainPanel",LockOn_Options.script_path.."mainpanel_init.lua"}
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- No "support_for_cws": the FC3 avionics (CWS) are no longer used, see entry.lua
 attributes = {
-	"support_for_cws",
 }
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 creators = {}
 creators[devices.AVIONICS]			 	 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Avionics.lua"}
 creators[devices.ELECTRICAL_SYSTEM]		 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Electrical_System.lua"}
 creators[devices.ENGINE_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Engine_System.lua"}
-creators[devices.WEAPON_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Weapon_System.lua"}
+-- avSimpleWeaponSystem (a superset of avLuaDevice) is the only stock device exposing drop_chaff/drop_flare
+creators[devices.WEAPON_SYSTEM]			 = {"avSimpleWeaponSystem"  ,LockOn_Options.script_path.."Systems/Weapon_System.lua"}
 creators[devices.MFD_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/MFD_System.lua"}
 creators[devices.PMFD_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/PMFD_System.lua"}
 creators[devices.ICP_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/ICP_System.lua"}
--- avSimpleWeaponSystem (a superset of avLuaDevice) is the only stock device exposing drop_chaff/drop_flare
-creators[devices.COUNTERMEASURES]		 = {"avSimpleWeaponSystem"  ,LockOn_Options.script_path.."Systems/Countermeasures.lua"}
--- Draws the threat scope on our own MFD pages; the F-15C TEWS keeps running, hidden behind the right MFD
-creators[devices.RWR]					 = {"avSimpleRWR"		    ,LockOn_Options.script_path.."Systems/RWR.lua"}
 --creators[devices.FCS]					 = {"avLuaDevice"			,LockOn_Options.script_path.."Systems/FCS.lua"}
+-- Dispenses the WEAPON_SYSTEM device's cartridges
+creators[devices.COUNTERMEASURES]		 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Countermeasures.lua"}
+creators[devices.RWR]					 = {"avSimpleRWR"		    ,LockOn_Options.script_path.."Systems/RWR.lua"}
 
 --creators[devices.KNEEBOARD] = {"avKneeboard",LockOn_Options.common_script_path.."KNEEBOARD/device/init.lua"}
 
@@ -94,6 +94,15 @@ indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."PMFD_
 	nil,
 	{
 		{"PMFD-CENTER", "PMFD-DOWN", "PMFD-RIGHT"}
+	}
+}
+--HUD: the model has no HUD connectors, see HUD/glass.lua for the borrowed frame
+dofile(LockOn_Options.script_path.."HUD/glass.lua")
+indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."HUD/init.lua",
+	nil,
+	{
+		HUD_FRAME.connectors,
+		hud_frame_shift(),
 	}
 }
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

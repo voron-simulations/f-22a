@@ -16,43 +16,36 @@
     along with this program.  If not, see https://www.gnu.org/licenses.
 --]]
 
--- Chaff/flare dispensing by the F-22A itself rather than the F-15C avionics, one of the
--- capabilities moved off them while they are still loaded. Runs as an avSimpleWeaponSystem,
--- the stock device that can drop chaff and flares.
+-- Chaff/flare dispensing, previously done by the F-15C avionics (CWS).
+-- The cartridges themselves are owned by the WEAPON_SYSTEM device (avSimpleWeaponSystem).
 
 dofile(LockOn_Options.script_path.."devices.lua")
-dofile(LockOn_Options.script_path.."command_defs.lua")
 
 local dev = GetSelf()
 
 local update_time_step = 0.05
 make_default_activity(update_time_step)
 
--- Bound in Input/F-22A instead of the stock countermeasure commands, which only the F-15C avionics
--- receive now, so a key press never dispenses twice
+-- Our own commands, bound in Input/F-22A under the stock "Countermeasures" names
 local CHAFF   = 10160
 local FLARE   = 10161
 local SALVO   = 10162
 local PROGRAM = 10163
 
--- avSimpleWeaponSystem fires the gun on PlaneFire unless its script handles the command (seen when
--- the F-22A ran on it alone); pickle is taken too in case stores are released the same way. While
--- the F-15C avionics are loaded they own the gun and stores, so these are taken and ignored here.
-local WEAPON_COMMANDS = {Keys.PlaneFire, Keys.PlaneFireOff, Keys.PlanePickleOn, Keys.PlanePickleOff}
-
 local PROGRAM_INTERVAL = 1.0 -- seconds between salvos of the continuous program
 
--- The chaff/flare cockpit lights (args 254/255) stay with the F-15C avionics while they are loaded
+-- Cockpit args the CWS used to drive; Avionics.lua maps them to CHAFF_LIGHT/FLARE_LIGHT
+local CHAFF_LIGHT_ARG = 254
+local FLARE_LIGHT_ARG = 255
 
 local MAIN_POWER = get_param_handle("MAIN_POWER")
 
+local weapon_system
+local main_panel
 local program_active  = false
 local program_elapsed = 0
 
 for _, command in ipairs({CHAFF, FLARE, SALVO, PROGRAM}) do
-	dev:listen_command(command)
-end
-for _, command in ipairs(WEAPON_COMMANDS) do
 	dev:listen_command(command)
 end
 
@@ -63,20 +56,26 @@ end
 -- No dispenser index: naming one cost flares in flight (after a single chaff, the program's flares
 -- went to dispenser 0 and none came out). Left out, DCS picks the dispenser itself.
 local function drop_chaff()
-	if dev:get_chaff_count() > 0 then
-		dev:drop_chaff(1)
+	if weapon_system:get_chaff_count() > 0 then
+		weapon_system:drop_chaff(1)
 	end
 end
 
 local function drop_flare()
-	if dev:get_flare_count() > 0 then
-		dev:drop_flare(1)
+	if weapon_system:get_flare_count() > 0 then
+		weapon_system:drop_flare(1)
 	end
 end
 
 local function drop_salvo()
 	drop_chaff()
 	drop_flare()
+end
+
+function post_initialize()
+	-- Resolved here, not at load time, because other devices may not exist yet while this script loads
+	weapon_system = GetDevice(devices.WEAPON_SYSTEM)
+	main_panel    = GetDevice(0)
 end
 
 function SetCommand(command, value)
@@ -97,10 +96,16 @@ function SetCommand(command, value)
 end
 
 function update()
+	local chaff = weapon_system:get_chaff_count()
+	local flare = weapon_system:get_flare_count()
+	-- Lit when used up, which shows the X over the box on the BAY page
+	main_panel:set_argument_value(CHAFF_LIGHT_ARG, chaff > 0 and 0 or 1)
+	main_panel:set_argument_value(FLARE_LIGHT_ARG, flare > 0 and 0 or 1)
+
 	if not program_active then
 		return
 	end
-	if not has_power() or (dev:get_chaff_count() == 0 and dev:get_flare_count() == 0) then
+	if not has_power() or (chaff == 0 and flare == 0) then
 		program_active = false
 		return
 	end

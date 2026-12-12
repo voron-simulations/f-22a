@@ -14,3 +14,9 @@ The cockpit scripts have tests in `tests/` that run them against stubs of the DC
 ```
 
 This runs every `tests/test_*.lua` and checks that every Lua file in the mod parses.
+
+`tools/edm/` reads the cockpit model: `edm.py` lists its connectors and `hud_glass.py` measures the HUD glass for `Cockpit/Scripts/HUD/glass.lua`. If you change the cockpit model, check that file still matches it (standard library only; with [uv](https://docs.astral.sh/uv/)):
+
+```
+uv run python -m unittest discover tools/edm
+```

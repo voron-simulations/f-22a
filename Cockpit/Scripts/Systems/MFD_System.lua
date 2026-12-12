@@ -21,7 +21,8 @@ dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."command_defs.lua")
 
 local dev = GetSelf()
-local sensor_data		= get_base_data()
+dofile(LockOn_Options.script_path.."sensor_data.lua")
+local sensor_data		= get_sensor_data()
 
 local update_time_step = 0.006 --0.006
 make_default_activity(update_time_step)
@@ -1194,7 +1195,7 @@ function update()
         parameters.RMFD_FUEL_PAGE:set(0)
     elseif rmfd_current_page == 7 and parameters.MAIN_POWER:get() == 1 then --RWR PAGE
         parameters.RMFD_MENU_PAGE:set(0)
-        -- Mask down: the page draws its own threat scope (RWR/mfd_page.lua), so the F-15C TEWS stays hidden behind the screen
+        -- No mask: the page draws its own threat scope (RWR/mfd_page.lua)
         parameters.RMFD_MASK:set(0)
         parameters.RMFD_ENG_PAGE:set(0)
         parameters.RMFD_ADI_PAGE:set(0)

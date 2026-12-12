@@ -1,8 +1,14 @@
--- device_init.lua: our RWR device is registered while the F-15C avionics (FC3) stay loaded
+-- device_init.lua and entry.lua: the F-22A flies on its own avionics, without the F-15C's (FC3)
 local root = arg[1]
 local support = dofile((arg[0]:match("^(.*[/\\])") or "") .. "support.lua")
 local check = support.check
 
+local function has(list, value)
+	for _, v in ipairs(list) do if v == value then return true end end
+	return false
+end
+
+---------------------------------------------------------------- device_init.lua
 local env = setmetatable({}, {__index = _G})
 env.LockOn_Options = {script_path = root .. "/", common_script_path = "COMMON/"}
 env.mount_vfs_texture_archives = function() end
@@ -12,21 +18,37 @@ env.dofile = function(path)
 end
 env.dofile(root .. "/device_init.lua")
 
-local function has(list, value)
-	for _, v in ipairs(list) do if v == value then return true end end
-	return false
+check(not has(env.attributes, "support_for_cws"), "F-15C avionics not requested (no support_for_cws)")
+local function creator(name) return env.creators[env.devices[name]] or {} end
+check(creator("WEAPON_SYSTEM")[1] == "avSimpleWeaponSystem", "WEAPON_SYSTEM is an avSimpleWeaponSystem (gun, stores, cartridges)")
+check(creator("COUNTERMEASURES")[1] == "avLuaDevice", "COUNTERMEASURES is a plain avLuaDevice using WEAPON_SYSTEM's cartridges")
+check(creator("RWR")[1] == "avSimpleRWR", "RWR is an avSimpleRWR")
+local hud = false
+for _, indicator in ipairs(env.indicators) do
+	if indicator[2]:find("HUD/init.lua", 1, true) then hud = true end
 end
-
-check(has(env.attributes, "support_for_cws"), "F-15C avionics still requested (support_for_cws)")
-local rwr = env.creators[env.devices.RWR]
-check(rwr ~= nil and rwr[1] == "avSimpleRWR", "RWR device is an avSimpleRWR")
-check(rwr ~= nil and rwr[2]:find("Systems/RWR.lua", 1, true) ~= nil, "RWR device runs Systems/RWR.lua")
-local ids = {}
-local unique = true
+check(hud, "HUD indicator registered")
+local ids, unique = {}, true
 for name, id in pairs(env.devices) do
 	if ids[id] then unique = false end
 	ids[id] = name
 end
 check(unique, "device ids are unique")
+
+---------------------------------------------------------------- entry.lua
+local calls, fm = {}, nil
+local entry_env = setmetatable({}, {__index = function(_, k)
+	local v = _G[k]
+	if v ~= nil then return v end
+	return function() end -- DCS plugin API not under test
+end})
+entry_env.current_mod_path = "MOD"
+entry_env.dofile = function() end
+entry_env._ = function(s) return s end
+entry_env.make_flyable = function(_, _, f) calls[#calls + 1] = "make_flyable"; fm = f end
+entry_env.MAC_flyable = function(_, _, f) calls[#calls + 1] = "MAC_flyable"; fm = f end
+local entry = assert(loadfile(root .. "/../../entry.lua")); setfenv(entry, entry_env); entry()
+check(table.concat(calls, ",") == "make_flyable", "entry.lua registers with make_flyable only: " .. table.concat(calls, ","))
+check(fm ~= nil and fm.old == nil, "flight model borrows no FC3 avionics (no old = N)")
 
 support.finish()
