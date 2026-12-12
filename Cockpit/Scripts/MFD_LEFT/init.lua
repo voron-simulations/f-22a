@@ -34,6 +34,7 @@ BAY		= 6
 CHK		= 7
 HSI		= 8
 SMS		= 9
+RWR		= 10
 
 page_subsets  = {
 	[MENU]   		= LockOn_Options.script_path.."MFD_LEFT/menu_page.lua",
@@ -45,6 +46,7 @@ page_subsets  = {
 	[CHK]   		= LockOn_Options.script_path.."MFD_LEFT/checklist_page.lua",
 	[HSI]    		= LockOn_Options.script_path.."MFD_LEFT/hsi_page.lua",
 	[SMS]    		= LockOn_Options.script_path.."MFD_LEFT/sms_page.lua",
+	[RWR]    		= LockOn_Options.script_path.."MFD_LEFT/rwr_page.lua",
 
 }
 pages = 
@@ -60,6 +62,7 @@ pages =
 		CHK, 
 		HSI, 
 		SMS, 
+		RWR, 
 		
 	
 	 },

@@ -40,6 +40,8 @@ creators[devices.PMFD_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_pa
 creators[devices.ICP_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/ICP_System.lua"}
 -- avSimpleWeaponSystem (a superset of avLuaDevice) is the only stock device exposing drop_chaff/drop_flare
 creators[devices.COUNTERMEASURES]		 = {"avSimpleWeaponSystem"  ,LockOn_Options.script_path.."Systems/Countermeasures.lua"}
+-- Draws the threat scope on our own MFD pages; the F-15C TEWS keeps running, hidden behind the right MFD
+creators[devices.RWR]					 = {"avSimpleRWR"		    ,LockOn_Options.script_path.."Systems/RWR.lua"}
 --creators[devices.FCS]					 = {"avLuaDevice"			,LockOn_Options.script_path.."Systems/FCS.lua"}
 
 --creators[devices.KNEEBOARD] = {"avKneeboard",LockOn_Options.common_script_path.."KNEEBOARD/device/init.lua"}
