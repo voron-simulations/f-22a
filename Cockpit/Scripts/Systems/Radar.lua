@@ -115,14 +115,16 @@ local function fresh_returns()
 	for i = 1, MAX_RETURNS do
 		local r = returns[i]
 		local range = r.range:get()
-		if range > 0 and r.age:get() <= FRESH_S then
+		local age = r.age:get()
+		-- In DCS returns that had stopped updating read TIME -1, frozen where they were
+		if range > 0 and age >= 0 and age <= FRESH_S then
 			local azimuth, elevation = r.azimuth:get(), r.elevation:get()
 			local ground = range * math.cos(elevation)
 			list[#list + 1] = {
 				ahead    = ground * math.cos(azimuth),
 				right    = ground * math.sin(azimuth),
 				up       = range * math.sin(elevation),
-				age      = r.age:get(),
+				age      = age,
 				friendly = r.friendly:get() == 1,
 			}
 		end

@@ -91,6 +91,8 @@ clear(); ret(1, 0, 0, 81 * NM, 0.5); env.update()
 check(#shown() == 0, "past the range scale: not drawn")
 clear(); ret(1, 0, 0, 40 * NM, 30); env.update()
 check(#shown() == 0, "a stale return is dropped")
+clear(); ret(1, 0, 0, 40 * NM, -1); env.update()
+check(#shown() == 0, "a return timed -1 is dropped: seen in DCS on returns that had stopped updating")
 clear(); ret(1, 0, 0, 40 * NM, 0.5, 1); env.update(); s = shown()
 check(#s == 1 and s[1].kind == FRIENDLY, "IFF friendly")
 
