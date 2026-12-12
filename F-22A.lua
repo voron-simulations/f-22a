@@ -184,27 +184,42 @@ F_22A =
 			[11] = 	{-0.515,	0.807,	-0.7},
 		},
 	
-		chaff_flare_dispenser = 
+		-- {back/forward, down/up, left/right}, at the model's FLARE_DISPENSER_1/2 connectors.
+		-- DCS fills the dispensers in order, an equal share of SingleChargeTotal each, so with the load
+		-- below chaff fills the first pair and flares the second. Systems/Countermeasures.lua picks them
+		-- by these indices (zero-based there).
+		chaff_flare_dispenser =
 		{
-			[1] = 
+			[1] = -- chaff right
 			{
 				dir = 	{-1,	-1,	1},
-				pos = 	{0.548,	-0.400,	1.445}, --	{0.548,	-0.396,	1.445}, --{-1.453,	-0.206,	1.467},
-			}, 
-			[2] = 
+				pos = 	{0.548,	-0.400,	1.445},
+			},
+			[2] = -- chaff left
 			{
 				dir = 	{-1,	-1,	-1},
-				pos = 	{0.548,	-0.400,	-1.445}, --{-3.776,	-2.0,	0.422},
-			}, 
-		}, 
+				pos = 	{0.548,	-0.400,	-1.445},
+			},
+			[3] = -- flares right
+			{
+				dir = 	{-1,	-1,	1},
+				pos = 	{0.548,	-0.400,	1.445},
+			},
+			[4] = -- flares left
+			{
+				dir = 	{-1,	-1,	-1},
+				pos = 	{0.548,	-0.400,	-1.445},
+			},
+		},
 
 		passivCounterm = {
 			CMDS_Edit = true,
+			-- Exactly the default chaff and flares, one slot each, so each dispenser holds one kind
 			SingleChargeTotal = 240,
 			-- RR-170
 			chaff = {default = 120, increment = 1, chargeSz = 1},
 			-- MJU-7
-			flare = {default = 120, increment = 2, chargeSz = 2}
+			flare = {default = 120, increment = 2, chargeSz = 1}
         },
 	
         CanopyGeometry 	= {

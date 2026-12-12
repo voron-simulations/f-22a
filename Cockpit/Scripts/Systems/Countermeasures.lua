@@ -53,27 +53,32 @@ local function has_power()
 	return MAIN_POWER:get() == 1
 end
 
--- Zero-based indices into chaff_flare_dispenser in F-22A.lua, one on each side. Without an index the
--- cartridges came out behind the jet. Flares sent to dispenser 0 never came out in flight while chaff
--- did, so DCS loads chaff there and flares in dispenser 1.
-local CHAFF_DISPENSER = 0
-local FLARE_DISPENSER = 1
+-- Zero-based indices into chaff_flare_dispenser in F-22A.lua: chaff right and left, then flares right
+-- and left. Without an index the cartridges came out behind the jet; a dispenser only gives what DCS
+-- loaded into it (flares sent to the chaff dispenser never came out).
+local CHAFF_DISPENSERS = {0, 1}
+local FLARE_DISPENSERS = {2, 3}
+local next_chaff = 1
 
 local function drop_chaff()
 	if weapon_system:get_chaff_count() > 0 then
-		weapon_system:drop_chaff(1, CHAFF_DISPENSER)
+		weapon_system:drop_chaff(1, CHAFF_DISPENSERS[next_chaff])
+		next_chaff = next_chaff % #CHAFF_DISPENSERS + 1
 	end
 end
 
-local function drop_flare()
-	if weapon_system:get_flare_count() > 0 then
-		weapon_system:drop_flare(1, FLARE_DISPENSER)
+-- Two at a time, one each side, as the original addon did on the F-15C avionics
+local function drop_flares()
+	for _, dispenser in ipairs(FLARE_DISPENSERS) do
+		if weapon_system:get_flare_count() > 0 then
+			weapon_system:drop_flare(1, dispenser)
+		end
 	end
 end
 
 local function drop_salvo()
 	drop_chaff()
-	drop_flare()
+	drop_flares()
 end
 
 function post_initialize()
@@ -89,7 +94,7 @@ function SetCommand(command, value)
 	if command == CHAFF then
 		drop_chaff()
 	elseif command == FLARE then
-		drop_flare()
+		drop_flares()
 	elseif command == SALVO then
 		drop_salvo()
 	elseif command == PROGRAM then
