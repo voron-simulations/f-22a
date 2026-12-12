@@ -21,8 +21,10 @@
 -- For now an all-seeing eye: the whole sphere around the jet, out past any range that matters.
 -- It only transmits with Systems/Simple_Electric_System.lua's buses live.
 
--- avSimpleRadar reads these globals when the device is created; device_timer_dt also paces update()
+-- avSimpleRadar reads these globals when the device is created
 device_timer_dt = 0.1
+-- The radar example on the ED forum starts update() this way; device_timer_dt alone may not
+make_default_activity(device_timer_dt)
 
 perfomance = { -- sic: avSimpleRadar's spelling
 	-- Stabilisation keeps the scan level with the horizon at any attitude
@@ -202,20 +204,60 @@ function SetCommand(command, value)
 	end
 end
 
--- Whether get_power gives a boolean or a number is not documented
-local function transmitting()
-	local power = dev:get_power()
-	return power == true or power == 1
+-- Trace to dcs.log while the radar is being brought up in DCS: that update() runs, what avSimpleRadar
+-- reports for its power (get_power is undocumented, hence pcall), and now and then what it detects
+local TRACE_EVERY = 100 -- updates, 10 s
+local RADAR_MODE = get_param_handle("RADAR_MODE")
+local updates, power_text = 0, nil
+
+local function trace(format, ...)
+	log.write("F-22A RADAR", log.INFO, string.format(format, ...))
 end
 
-function update()
-	local wanted = MAIN_POWER:get() == 1 and switched_on
-	-- Asked again until it takes, in case avSimpleRadar turned it down before its buses were live
-	if transmitting() ~= wanted then
-		dev:set_power(wanted)
+local function trace_power()
+	local ok, power = pcall(function() return dev:get_power() end)
+	local text = ok and (type(power) .. " " .. tostring(power)) or ("error " .. tostring(power))
+	if text ~= power_text then
+		trace("get_power gives %s", text)
+		power_text = text
 	end
-	local on = transmitting()
-	RADAR_PWR:set(on and 1 or 0)
+end
+
+local function trace_picture(fresh, tracks)
+	local filled, first = 0, nil
+	for i = 1, MAX_RETURNS do
+		if returns[i].range:get() > 0 then
+			filled = filled + 1
+			first = first or returns[i]
+		end
+	end
+	trace("mode %s, %d returns, %d fresh, %d tracks", tostring(RADAR_MODE:get()), filled, #fresh, #tracks)
+	if first then
+		trace("a return: azimuth %.3f elevation %.3f range %.0f time %.2f friendly %s", first.azimuth:get(),
+			first.elevation:get(), first.range:get(), first.age:get(), tostring(first.friendly:get()))
+	end
+end
+
+local requested -- nil until the first update asks
+
+function update()
+	updates = updates + 1
+	if updates == 1 then
+		trace("update running, MAIN_POWER %s", tostring(MAIN_POWER:get()))
+	end
+	local wanted = MAIN_POWER:get() == 1 and switched_on
+	if wanted ~= requested then
+		trace("set_power(%s)", tostring(wanted))
+		dev:set_power(wanted)
+		requested = wanted
+	end
+	trace_power()
+	RADAR_PWR:set(wanted and 1 or 0)
 	RADAR_RANGE_NM:set(RANGE_SCALES_NM[scale])
-	show(on and fuse(fresh_returns()) or {})
+	local fresh = wanted and fresh_returns() or {}
+	local tracks = fuse(fresh)
+	if updates % TRACE_EVERY == 0 then
+		trace_picture(fresh, tracks)
+	end
+	show(tracks)
 end

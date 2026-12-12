@@ -19,11 +19,19 @@ local env = setmetatable({}, {__index = _G})
 env.LockOn_Options = {script_path = root .. "/"}
 env.get_param_handle = function(name) return {get = function() return params[name] or 0 end, set = function(_, v) params[name] = v end} end
 env.GetSelf = function() return dev end
-env.make_default_activity = function() end
+local activity
+env.make_default_activity = function(dt) activity = dt end
+local logged = {}
+env.log = {INFO = "INFO", write = function(_, _, message) logged[#logged + 1] = message end}
+local function logged_matching(pattern)
+	for _, message in ipairs(logged) do if message:find(pattern) then return true end end
+	return false
+end
 local f = assert(loadfile(root .. "/Systems/Radar.lua")); setfenv(f, env); f()
 
 local p = env.perfomance -- sic: avSimpleRadar's spelling
 check(type(p) == "table" and env.device_timer_dt > 0, "avSimpleRadar config globals present")
+check(activity == env.device_timer_dt, "update() started at the device timer's rate")
 check(p.scan_volume_azimuth >= 2 * math.pi - 1e-6 and p.tracking_azimuth[1] <= -math.pi + 1e-6 and p.tracking_azimuth[2] >= math.pi - 1e-6,
 	"all-seeing: scans and tracks all the way round")
 check(p.scan_volume_elevation >= math.pi - 1e-6 and p.scan_beam >= p.scan_volume_elevation - 1e-6,
@@ -63,8 +71,10 @@ ret(1, 0, 0, 40 * NM, 0.5)
 env.update()
 check(#shown() == 0, "nothing drawn with the radar off")
 
+check(logged_matching("^update running") and logged_matching("^set_power%(false%)"), "dcs.log trace: update runs, power asked for")
 params.MAIN_POWER = 1; env.update()
 check(power == true and params.RADAR_PWR == 1, "main power: radar transmits")
+check(logged_matching("^set_power%(true%)") and logged_matching("^get_power gives boolean true"), "dcs.log trace: what avSimpleRadar reports for power")
 local calls = power_calls; env.update()
 check(power_calls == calls, "power is not set again every update")
 check(params.RADAR_RANGE_NM == 80, "starts at 80 NM")
@@ -118,19 +128,32 @@ env.SetCommand(RADAR_ON_OFF, 1); env.update()
 check(power == false and params.RADAR_PWR == 0 and #shown() == 0, "Radar On/Off switches it off")
 env.SetCommand(RADAR_ON_OFF, 1); env.update()
 check(power == true and params.RADAR_PWR == 1, "and on again")
-power = false; env.update()
-check(power == true, "power is asked for again if the radar did not take it")
+dev.get_power = function() return nil end; env.update()
+check(params.RADAR_PWR == 1 and #shown() == 1, "the page follows what was asked for, whatever get_power gives")
+check(logged_matching("^get_power gives nil nil"), "an unexpected get_power goes to dcs.log")
+dev.get_power = nil; env.update()
+check(params.RADAR_PWR == 1 and logged_matching("^get_power gives error"), "a missing get_power is logged, not fatal")
+for _ = 1, 100 do env.update() end
+check(logged_matching("^mode %d+, %d+ returns, 1 fresh, 1 tracks") and logged_matching("^a return: azimuth 0%.000"),
+	"every 10 s dcs.log gets what the radar detects")
 
 ---------------------------------------------------------------- avSimpleElectricSystem: the buses avSimpleRadar needs
-local switched = {}
+local switched, bus_log = {}, {}
 local eenv = setmetatable({}, {__index = _G})
 eenv.GetSelf = function()
-	return setmetatable({}, {__index = function(_, name) return function(_, on) switched[name] = on end end})
+	return setmetatable({}, {__index = function(_, name)
+		if name:find("^get_") then return function() return 28 end end
+		return function(_, on) switched[name] = on end
+	end})
 end
+eenv.make_default_activity = function() end
+eenv.log = {INFO = "INFO", write = function(_, _, message) bus_log[#bus_log + 1] = message end}
 local g = assert(loadfile(root .. "/Systems/Simple_Electric_System.lua")); setfenv(g, eenv); g()
 eenv.post_initialize()
 check(switched.AC_Generator_1_on == true and switched.AC_Generator_2_on == true and switched.DC_Battery_on == true,
 	"AC generators and DC battery on from the start")
+eenv.update(); eenv.update()
+check(#bus_log == 1 and bus_log[1] == "buses AC 28/28 DC 28/28", "bus voltages traced to dcs.log once, until they change")
 
 ---------------------------------------------------------------- PMFD_System leaves the radar's params alone
 do

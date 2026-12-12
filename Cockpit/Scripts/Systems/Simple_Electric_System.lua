@@ -27,3 +27,20 @@ function post_initialize()
 	electric_system:AC_Generator_2_on(true)
 	electric_system:DC_Battery_on(true)
 end
+
+-- Trace the bus voltages to dcs.log whenever they change, while the radar is being brought up in DCS
+make_default_activity(1.0)
+local voltages
+
+function update()
+	local ok, text = pcall(function()
+		return string.format("AC %s/%s DC %s/%s",
+			tostring(electric_system:get_AC_Bus_1_voltage()), tostring(electric_system:get_AC_Bus_2_voltage()),
+			tostring(electric_system:get_DC_Bus_1_voltage()), tostring(electric_system:get_DC_Bus_2_voltage()))
+	end)
+	text = ok and text or ("error " .. tostring(text))
+	if text ~= voltages then
+		log.write("F-22A RADAR", log.INFO, "buses " .. text)
+		voltages = text
+	end
+end
