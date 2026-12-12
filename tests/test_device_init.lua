@@ -23,6 +23,10 @@ local function creator(name) return env.creators[env.devices[name]] or {} end
 check(creator("WEAPON_SYSTEM")[1] == "avSimpleWeaponSystem", "WEAPON_SYSTEM is an avSimpleWeaponSystem (gun, stores, cartridges)")
 check(creator("COUNTERMEASURES")[1] == "avLuaDevice", "COUNTERMEASURES is a plain avLuaDevice using WEAPON_SYSTEM's cartridges")
 check(creator("RWR")[1] == "avSimpleRWR", "RWR is an avSimpleRWR")
+check(creator("RADAR")[1] == "avSimpleRadar", "RADAR is an avSimpleRadar")
+check(creator("SIMPLE_ELECTRIC_SYSTEM")[1] == "avSimpleElectricSystem", "an avSimpleElectricSystem, which avSimpleRadar needs to transmit")
+check(env.devices.RADAR > env.devices.RWR and env.devices.SIMPLE_ELECTRIC_SYSTEM > env.devices.RWR,
+	"new devices come after the existing ones, so clickable ids stay put")
 local hud = false
 for _, indicator in ipairs(env.indicators) do
 	if indicator[2]:find("HUD/init.lua", 1, true) then hud = true end

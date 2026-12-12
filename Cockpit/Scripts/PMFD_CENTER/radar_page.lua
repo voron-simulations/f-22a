@@ -205,6 +205,122 @@ LBLTXT.level 				= 2
 LBLTXT.h_clip_relation     = h_clip_relations.COMPARE
 vertices(LBLTXT,2.1)
 Add(LBLTXT)
+--------------------------------------------------------------------------------RADAR PICTURE------------------------------
+-- Plan view of the tracks from Systems/Radar.lua: heading up, own-ship in the middle, the whole circle around
+-- the jet. Rings at the range scale (on the right, between the range arrows) and half of it.
+
+RADAR_PICTURE_MAX_TRACKS = 32 -- must match MAX_TRACKS in Systems/Radar.lua
+
+local PICTURE_RADIUS = 0.8 -- must match PICTURE_RADIUS in Systems/Radar.lua
+local PICTURE_LINE   = 0.008
+local TRACK_SIZE     = 0.025
+
+local PICTURE_GREEN  = MakeMaterial(nil, GreenColor)
+local PICTURE_YELLOW = MakeMaterial(nil, {255, 255, 0, 255})
+
+local function picture_size() return {0.0050, 0.0050, 0.0004, 0.001} end
+
+-- Everything is passed in rather than read back from the element: DCS elements do not return what was assigned
+local function add_on_radar_page(element, init_pos, params, controllers)
+	element.init_pos        = init_pos or {0, 0, 0}
+	element.h_clip_relation = h_clip_relations.COMPARE
+	element.level           = 2
+	element.element_params  = params or {"MFD_OPACITY", "PMFD_RDR_PAGE"}
+	element.controllers     = controllers or {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 0.9, 1.1}}
+	Add(element)
+end
+
+local function add_radar_mesh(name, material, vertices_and_indices, params, controllers)
+	local mesh         = CreateElement "ceMeshPoly"
+	mesh.name          = name
+	mesh.primitivetype = "triangles"
+	mesh.vertices      = vertices_and_indices[1]
+	mesh.indices       = vertices_and_indices[2]
+	mesh.material      = material
+	add_on_radar_page(mesh, nil, params, controllers)
+end
+
+local function add_radar_text(name, value, init_pos, params, controllers, formats)
+	local text      = CreateElement "ceStringPoly"
+	text.name       = name
+	text.material   = UFD_GRN
+	text.value      = value
+	text.stringdefs = picture_size()
+	text.alignment  = "CenterCenter"
+	text.formats    = formats or {"%s"}
+	add_on_radar_page(text, init_pos, params, controllers)
+end
+
+local function ring(radius, width, segments)
+	local vertices, indices = {}, {}
+	local inner, outer = radius - width / 2, radius + width / 2
+	for k = 0, segments - 1 do
+		local a = 2 * math.pi * k / segments
+		vertices[#vertices + 1] = {inner * math.sin(a), inner * math.cos(a)}
+		vertices[#vertices + 1] = {outer * math.sin(a), outer * math.cos(a)}
+		local i0, o0 = 2 * k, 2 * k + 1
+		local i1, o1 = (2 * k + 2) % (2 * segments), (2 * k + 3) % (2 * segments)
+		for _, index in ipairs({i0, o0, o1, i0, o1, i1}) do
+			indices[#indices + 1] = index
+		end
+	end
+	return {vertices, indices}
+end
+
+local function square_outline(half, width)
+	local inner = half - width
+	return {
+		{{-half, half}, {half, half}, {half, -half}, {-half, -half}, {-inner, inner}, {inner, inner}, {inner, -inner}, {-inner, -inner}},
+		{0, 1, 5, 0, 5, 4,  1, 2, 6, 1, 6, 5,  2, 3, 7, 2, 7, 6,  3, 0, 4, 3, 4, 7},
+	}
+end
+
+local function bar(half_width, half_height)
+	return {{{-half_width, half_height}, {half_width, half_height}, {half_width, -half_height}, {-half_width, -half_height}}, {0, 1, 2, 2, 3, 0}}
+end
+
+add_radar_mesh("radar_ring_full", PICTURE_GREEN, ring(PICTURE_RADIUS, PICTURE_LINE, 72))
+add_radar_mesh("radar_ring_half", PICTURE_GREEN, ring(PICTURE_RADIUS / 2, PICTURE_LINE, 48))
+add_radar_mesh("radar_ownship_wings", PICTURE_GREEN, bar(0.04, PICTURE_LINE / 2))
+add_radar_mesh("radar_ownship_fuselage", PICTURE_GREEN, bar(PICTURE_LINE / 2, 0.04))
+
+add_radar_text("radar_range", "", {0.90, 0.375, 0}, {"MFD_OPACITY", "PMFD_RDR_PAGE", "RADAR_RANGE_NM"},
+	{{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 0.9, 1.1}, {"text_using_parameter", 2, 0}}, {"%.0f"})
+
+-- What the radar is doing: RADAR_PWR from Systems/Radar.lua, RADAR_MODE from avSimpleRadar (1 search, 2 acquiring, 3 tracking)
+local STATES = {
+	{name = "radar_state_off",  value = "OFF",  power = 0, mode = nil},
+	{name = "radar_state_srch", value = "SRCH", power = 1, mode = 1},
+	{name = "radar_state_acq",  value = "ACQ",  power = 1, mode = 2},
+	{name = "radar_state_stt",  value = "STT",  power = 1, mode = 3},
+}
+for _, state in ipairs(STATES) do
+	local controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 0.9, 1.1}, {"parameter_in_range", 2, state.power - 0.1, state.power + 0.1}}
+	if state.mode then
+		controllers[#controllers + 1] = {"parameter_in_range", 3, state.mode - 0.1, state.mode + 0.1}
+	end
+	add_radar_text(state.name, state.value, {0, 0.90, 0}, {"MFD_OPACITY", "PMFD_RDR_PAGE", "RADAR_PWR", "RADAR_MODE"}, controllers)
+end
+
+-- One symbol per RADAR_SYM_xx_KIND: 1 unknown, a yellow square; 2 IFF friendly, a green circle
+local TRACK_SYMBOLS = {
+	{kind = 1, material = PICTURE_YELLOW, shape = square_outline(TRACK_SIZE, PICTURE_LINE)},
+	{kind = 2, material = PICTURE_GREEN,  shape = ring(TRACK_SIZE, PICTURE_LINE, 16)},
+}
+for i = 1, RADAR_PICTURE_MAX_TRACKS do
+	local prefix = string.format("RADAR_SYM_%02d_", i)
+	for _, symbol in ipairs(TRACK_SYMBOLS) do
+		add_radar_mesh("radar_track_" .. i .. "_" .. symbol.kind, symbol.material, symbol.shape,
+			{"MFD_OPACITY", "PMFD_RDR_PAGE", prefix .. "X", prefix .. "Y", prefix .. "KIND"},
+			{
+				{"opacity_using_parameter", 0},
+				{"parameter_in_range", 1, 0.9, 1.1},
+				{"move_left_right_using_parameter", 2, 1, 0},
+				{"move_up_down_using_parameter", 3, 1, 0},
+				{"parameter_in_range", 4, symbol.kind - 0.1, symbol.kind + 0.1},
+			})
+	end
+end
 ----------------------------------------------------------------------------------------------------------------
 
 ----------------------------------------------------------------------------------------------------------------

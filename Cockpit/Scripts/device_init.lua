@@ -43,6 +43,9 @@ creators[devices.ICP_SYSTEM]			 = {"avLuaDevice"		    ,LockOn_Options.script_pat
 -- Dispenses the WEAPON_SYSTEM device's cartridges
 creators[devices.COUNTERMEASURES]		 = {"avLuaDevice"		    ,LockOn_Options.script_path.."Systems/Countermeasures.lua"}
 creators[devices.RWR]					 = {"avSimpleRWR"		    ,LockOn_Options.script_path.."Systems/RWR.lua"}
+-- avSimpleRadar only transmits with an avSimpleElectricSystem's buses live
+creators[devices.SIMPLE_ELECTRIC_SYSTEM] = {"avSimpleElectricSystem",LockOn_Options.script_path.."Systems/Simple_Electric_System.lua"}
+creators[devices.RADAR]					 = {"avSimpleRadar"		    ,LockOn_Options.script_path.."Systems/Radar.lua"}
 
 --creators[devices.KNEEBOARD] = {"avKneeboard",LockOn_Options.common_script_path.."KNEEBOARD/device/init.lua"}
 

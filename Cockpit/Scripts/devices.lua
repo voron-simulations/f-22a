@@ -34,3 +34,5 @@ devices["ICP_SYSTEM"]			= counter()--07
 --devices["FCS"]		  			= counter()--08
 devices["COUNTERMEASURES"]		= counter()--08
 devices["RWR"]					= counter()--09
+devices["SIMPLE_ELECTRIC_SYSTEM"]	= counter()--10
+devices["RADAR"]				= counter()--11

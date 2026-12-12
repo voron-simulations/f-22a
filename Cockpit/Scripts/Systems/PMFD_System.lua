@@ -40,8 +40,6 @@ local parameters = {
     BATTERY_POWER		    = get_param_handle("BATTERY_POWER"),
     MAIN_POWER			    = get_param_handle("MAIN_POWER"),
     WoW			            = get_param_handle("WoW"),
-    RADAR_MODE			    = get_param_handle("RADAR_MODE"),
-    RADAR_PWR   			= get_param_handle("RADAR_PWR"),
     DOGFIGHT			    = get_param_handle("DOGFIGHT"),
     GARFIELD                = get_param_handle("GARFIELD"),
     TINT                    = get_param_handle("TINT"),
@@ -427,8 +425,6 @@ function update()
 --END PMFD UPDATE
 
     parameters.WoW:set(weight_on_wheels)
-    parameters.RADAR_MODE:set(radar_mode_state)
-    parameters.RADAR_PWR:set(radar_state)
     --parameters.PMFD_PAGE:set(pmfd_current_page)
 
 end
