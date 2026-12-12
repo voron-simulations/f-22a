@@ -68,6 +68,12 @@ dev:listen_command(PlaneGear)
 dev:listen_command(2004)
 dev:listen_command(2005)
 dev:listen_command(2006)
+-- Keyboard throttle, names as in EFM/source/Inputs.h
+local THROTTLE_LEFT_UP, THROTTLE_LEFT_DOWN, THROTTLE_RIGHT_UP, THROTTLE_RIGHT_DOWN = 161, 162, 163, 164
+local THROTTLE_INCREASE, THROTTLE_DECREASE = 1032, 1033
+for _, command in ipairs({THROTTLE_LEFT_UP, THROTTLE_LEFT_DOWN, THROTTLE_RIGHT_UP, THROTTLE_RIGHT_DOWN, THROTTLE_INCREASE, THROTTLE_DECREASE}) do
+	dev:listen_command(command)
+end
 
 dev:listen_event("GroundPowerOn")
 dev:listen_event("GroundPowerOff")
@@ -91,6 +97,13 @@ local L_throttle_pos = 1 --1=idle -1=full
 local R_throttle_pos = 1
 local L_cutoff		 = 0
 local R_cutoff		 = 0
+-- Throttle travel from idle (0) to max afterburner (1). The EFM keeps the real value and does not export it,
+-- so this repeats its arithmetic (RAPTOR.cpp, ed_fm_set_command) on the same commands.
+local THROTTLE_STEP = 0.0075 -- per keyboard throttle command
+local L_throttle_input = 0
+local R_throttle_input = 0
+local function throttle_from_axis(value) return math.min(math.max((1 - value) / 2, 0), 1) end
+local function throttle_step(input, step) return math.min(math.max(input + step, 0), 1) end
 
 local apu_autooff = 0
 local apu_autooff_timer = 0
@@ -186,7 +199,11 @@ end
 function post_initialize()
 
 	local birth = LockOn_Options.init_conditions.birth_place
-	
+	if birth == "AIR_HOT" then
+		-- ed_fm_hot_start_in_air holds 70% until the pilot's throttle sends its position
+		L_throttle_input, R_throttle_input = 0.70, 0.70
+	end
+
 	if birth == "GROUND_HOT" or birth == "AIR_HOT" then
 		L_cutoff = 1
 		R_cutoff = 1
@@ -235,9 +252,12 @@ end
 -- once released. Flipping the lever on every press and release made the same hold mean IDLE on a ramp
 -- start (lever at OFF) and OFF on an air start (lever at IDLE).
 local RELIGHT_RPM = 40 -- percent; above it a windmilling engine relights without the APU
-local function move_lever(cutoff, value, rpm, start_command, stop_command)
+-- The lever only moves between OFF and IDLE with the throttle at idle, as on the real throttle quadrant;
+-- a margin so an axis that rests a little above its end stop still works
+local CUTOFF_MAX_THROTTLE = 0.05
+local function move_lever(cutoff, value, rpm, start_command, stop_command, throttle)
 	local target = value > 0 and 1 or 0
-	if target == cutoff then
+	if target == cutoff or throttle > CUTOFF_MAX_THROTTLE then
 		return cutoff
 	end
 	if target == 0 then
@@ -341,11 +361,11 @@ function SetCommand(command,value)
 			R_cutoff = 1
 			dispatch_action(nil,R_Eng_Start)
 		elseif command == 10028 then
-			L_cutoff = move_lever(L_cutoff, value, sensor_data.getEngineLeftRPM(), L_Eng_Start, L_Eng_Stop)
+			L_cutoff = move_lever(L_cutoff, value, sensor_data.getEngineLeftRPM(), L_Eng_Start, L_Eng_Stop, L_throttle_input)
 		elseif command == L_Eng_Stop then
 			L_cutoff = 0
 		elseif command == 10029 then
-			R_cutoff = move_lever(R_cutoff, value, sensor_data.getEngineRightRPM(), R_Eng_Start, R_Eng_Stop)
+			R_cutoff = move_lever(R_cutoff, value, sensor_data.getEngineRightRPM(), R_Eng_Start, R_Eng_Stop, R_throttle_input)
 		elseif command == R_Eng_Stop then
 			R_cutoff = 0
 		elseif command == EnginesStart then
@@ -355,7 +375,25 @@ function SetCommand(command,value)
 			L_cutoff = 0
 			R_cutoff = 0
 		end
---THROTTLE ANIMATION		
+--THROTTLE INPUT, whatever the levers
+		if command == 2004 then
+			L_throttle_input = throttle_from_axis(value)
+			R_throttle_input = L_throttle_input
+		elseif command == 2005 then
+			L_throttle_input = throttle_from_axis(value)
+		elseif command == 2006 then
+			R_throttle_input = throttle_from_axis(value)
+		elseif command == THROTTLE_LEFT_UP or command == THROTTLE_INCREASE then
+			L_throttle_input = throttle_step(L_throttle_input, THROTTLE_STEP)
+		elseif command == THROTTLE_LEFT_DOWN or command == THROTTLE_DECREASE then
+			L_throttle_input = throttle_step(L_throttle_input, -THROTTLE_STEP)
+		end
+		if command == THROTTLE_RIGHT_UP or command == THROTTLE_INCREASE then
+			R_throttle_input = throttle_step(R_throttle_input, THROTTLE_STEP)
+		elseif command == THROTTLE_RIGHT_DOWN or command == THROTTLE_DECREASE then
+			R_throttle_input = throttle_step(R_throttle_input, -THROTTLE_STEP)
+		end
+--THROTTLE ANIMATION
 		if command == 2004 and L_cutoff == 1 and R_cutoff == 1 then --common
 			L_throttle_pos = value
 			R_throttle_pos = value

@@ -42,6 +42,7 @@ end
 
 do local a = spawn("AIR_HOT", 0.9) -- engines running, levers at IDLE or above
 	check(a.lever("L") == 1, "air start: left lever starts at IDLE")
+	a.send(2005, 1) -- left throttle to idle: below, OFF/IDLE is refused with it forward
 	local sent = a.send(L_CUTOFF, IDLE)
 	check(not has(sent, L_STOP) and a.lever("L") == 1, "air start: IDLE when already at IDLE leaves the engine running")
 	sent = a.send(L_CUTOFF, OFF)
@@ -63,6 +64,54 @@ end
 do local a = spawn("GROUND_HOT", 0.7)
 	local sent = a.send(R_CUTOFF, OFF)
 	check(has(sent, R_STOP) and a.lever("R") == 0 and a.lever("L") == 1, "right binding works the same, and only on the right engine")
+end
+
+-- The lever only reaches OFF/IDLE with the throttle within 5% of idle. Throttle commands as RAPTOR.cpp takes them:
+-- axes run 1 (idle) to -1 (max), keyboard commands step 0.75% of the travel.
+local AXIS_BOTH, AXIS_L, AXIS_R = 2004, 2005, 2006
+local KEY_L_UP, KEY_L_DOWN, KEY_BOTH_UP, KEY_BOTH_DOWN = 161, 162, 1032, 1033
+local function axis(fraction) return 1 - 2 * fraction end
+
+do local a = spawn("AIR_HOT", 0.9) -- the EFM flies an air start at 70% until the throttle moves
+	local sent = a.send(L_CUTOFF, OFF)
+	check(not has(sent, L_STOP) and a.lever("L") == 1, "air start: OFF refused at 70% throttle")
+	a.send(AXIS_L, axis(0.06))
+	sent = a.send(L_CUTOFF, OFF)
+	check(not has(sent, L_STOP) and a.lever("L") == 1, "OFF refused at 6% throttle")
+	a.send(AXIS_L, axis(0.04))
+	sent = a.send(L_CUTOFF, OFF)
+	check(has(sent, L_STOP) and a.lever("L") == 0, "OFF accepted at 4% throttle")
+	a.send(AXIS_L, axis(0.5))
+	sent = a.send(L_CUTOFF, IDLE)
+	check(not has(sent, L_START) and a.lever("L") == 0, "IDLE refused with the throttle forward: the lever stays at OFF")
+	a.send(AXIS_L, axis(0))
+	sent = a.send(L_CUTOFF, IDLE)
+	check(has(sent, L_START) and a.lever("L") == 1, "IDLE accepted once the throttle is back at idle")
+end
+do local a = spawn("GROUND_HOT", 0.7)
+	a.send(AXIS_BOTH, axis(0.3))
+	local sent = a.send(R_CUTOFF, OFF)
+	check(not has(sent, R_STOP) and a.lever("R") == 1, "the common throttle axis moves the right throttle")
+	a.send(AXIS_R, axis(0))
+	sent = a.send(R_CUTOFF, OFF)
+	check(has(sent, R_STOP) and a.lever("R") == 0, "right OFF/IDLE follows the right throttle only")
+	sent = a.send(L_CUTOFF, OFF)
+	check(not has(sent, L_STOP) and a.lever("L") == 1, "left throttle still forward: left OFF refused")
+end
+do local a = spawn("GROUND_HOT", 0.7)
+	for _ = 1, 7 do a.send(KEY_L_UP, 1) end -- 5.25%
+	local sent = a.send(L_CUTOFF, OFF)
+	check(not has(sent, L_STOP), "keyboard throttle: OFF refused past 5%")
+	a.send(KEY_L_DOWN, 1)                     -- 4.5%
+	sent = a.send(L_CUTOFF, OFF)
+	check(has(sent, L_STOP), "keyboard throttle: OFF accepted back within 5%")
+	for _ = 1, 7 do a.send(KEY_BOTH_UP, 1) end
+	sent = a.send(R_CUTOFF, OFF)
+	check(not has(sent, R_STOP), "keyboard throttle for both engines moves the right throttle")
+	for _ = 1, 200 do a.send(KEY_BOTH_DOWN, 1) end -- held well past idle, which must not bank travel below it
+	a.send(KEY_BOTH_UP, 1)
+	sent = a.send(R_CUTOFF, OFF)
+	check(has(sent, R_STOP), "keyboard throttle stops at idle")
 end
 
 ---------------------------------------------------------------- Input/F-22A bindings

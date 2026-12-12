@@ -24,14 +24,14 @@ check(#points == 2 and points[1].x == 100 and points[1].z == 200 and points[2].z
 check(#nav.nav_steerpoints(nil) == 0 and #nav.nav_steerpoints(0) == 0, "no route, no steerpoints")
 
 local h = nav.nav_hsi(90, 90, 123.4, 45)
-check(near(h.compass, 0.25), "compass card turns a quarter at heading 090")
+check(near(h.compass, 0.75), "heading 090: card turned a quarter, E on top (direction checked in flight)")
 check(near(h.bearing_pointer, 0), "steerpoint dead ahead: bearing pointer up")
-check(near(nav.nav_hsi(90, 180, 1, 0).bearing_pointer, 0.75), "steerpoint on the right: pointer a quarter turn the other way from the card")
+check(near(nav.nav_hsi(90, 180, 1, 0).bearing_pointer, 0.25), "steerpoint on the right: pointer a quarter turn the other way from the card")
 check(near(nav.nav_hsi(0, 45, 1, 45).course_pointer, nav.nav_hsi(0, 45, 1, 45).bearing_pointer), "course arrow and bearing pointer agree when on course")
 for _, case in ipairs({{0, 0}, {90, 30}, {200, 350}, {359, 1}}) do
 	local hdg, brg = case[1], case[2]
 	local v = nav.nav_hsi(hdg, brg, 1, 0)
-	check(near((v.compass - brg / 360) % 1, v.bearing_pointer % 1), string.format("pointer sits on the card's %03d at heading %03d", brg, hdg))
+	check(near((v.compass + brg / 360) % 1, v.bearing_pointer % 1), string.format("pointer sits on the card's %03d at heading %03d", brg, hdg))
 end
 check(near(h.mile[4], 0) and near(h.mile[3], 0.1) and near(h.mile[2], 0.2) and near(h.mile[1], 0.3), "123.4 NM shows 0123")
 check(near(nav.nav_hsi(0, 0, 12345, 0).mile[4], 0.9) and near(nav.nav_hsi(0, 0, 12345, 0).mile[1], 0.9), "range caps at 9999")
@@ -84,7 +84,7 @@ check(near(params.MILE_2, 0.1) and near(params.MILE_1, 0), "starts on steerpoint
 check(near(params.HSI_WP_POINTER, 0) and near(params.HSI_COMPASS, 0), "heading north, steerpoint ahead")
 heading = -math.pi / 2 -- 090
 env.update()
-check(near(params.HSI_COMPASS, 0.25) and near(params.HSI_WP_POINTER, 0.25), "heading 090: card and pointer turn together, pointer shows 000 on the card")
+check(near(params.HSI_COMPASS, 0.75) and near(params.HSI_WP_POINTER, 0.75), "heading 090: card and pointer turn together, pointer shows 000 on the card")
 env.SetCommand(NEXT, 1); env.update()
 check(near(params.COURSE_2, 0.9) and near(params.COURSE_1, 0), "steerpoint 3: course 090 along the leg from steerpoint 2")
 check(near(params.MILE_2, 0.1) and near(params.MILE_1, 0.4), "steerpoint 3: 14 NM")

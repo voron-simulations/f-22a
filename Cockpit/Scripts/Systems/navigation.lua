@@ -23,10 +23,9 @@
 
 local METRES_PER_NM = 1852
 
--- Which way the HSI symbols turn for a given value: the pages rotate them by -2*pi per unit, which turns
--- the card so the heading is on top when the value is heading/360. If the card turns the wrong way in
--- the cockpit, flipping this flips the card, the bearing pointer and the course arrow together.
-local TURN = 1
+-- Which way the HSI symbols turn for a given value: the pages rotate the card, the bearing pointer and the
+-- course arrow by -2*pi per unit. Checked in flight: +1 put W on top flying east, so the value is -heading/360.
+local TURN = -1
 
 -- Course deviation at which the bar is fully deflected, like a VOR CDI
 local FULL_SCALE_DEG = 10
